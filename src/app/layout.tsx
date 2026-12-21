@@ -1,0 +1,33 @@
+import type { Metadata } from "next";
+import { Cormorant_Garamond, Source_Sans_3 } from "next/font/google";
+import "./globals.css";
+
+const serif = Cormorant_Garamond({
+  variable: "--font-serif",
+  subsets: ["latin"],
+  weight: ["400", "500", "600", "700"],
+  style: ["normal", "italic"],
+});
+
+const sans = Source_Sans_3({
+  variable: "--font-sans",
+  subsets: ["latin"],
+  weight: ["400", "500", "600", "700"],
+});
+
+export const metadata: Metadata = {
+  title: {
+    default: "Nopégali Restaurant — Lomé",
+    template: "%s · Nopégali",
+  },
+  description:
+    "Nopégali Boulevard à Lomé : cuisine togolaise, africaine et européenne. Informations à confirmer par le restaurant.",
+};
+
+export default function RootLayout({ children }: LayoutProps<"/">) {
+  return (
+    <html lang="fr" data-scroll-behavior="smooth" className={`${serif.variable} ${sans.variable} h-full antialiased`}>
+      <body className="min-h-full flex flex-col">{children}</body>
+    </html>
+  );
+}
