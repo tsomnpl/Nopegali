@@ -66,7 +66,7 @@ export function CheckoutForm({
             <p className="text-sm text-muted">{formatFcfa(item.priceCents)}</p>
           </div>
           <input
-            className="input w-20"
+            className="input cart-qty"
             type="number"
             min={0}
             value={item.quantity}

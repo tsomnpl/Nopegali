@@ -500,6 +500,11 @@ a {
   resize: vertical;
 }
 
+.input.cart-qty {
+  width: 5.5rem;
+  flex: 0 0 5.5rem;
+}
+
 .label {
   display: block;
   margin-bottom: 0.35rem;
@@ -898,6 +903,7 @@ a {
 
   .menu-card__order .btn {
     width: auto;
+    white-space: nowrap;
   }
 
   .menu-group h2,
