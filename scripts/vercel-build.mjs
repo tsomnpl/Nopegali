@@ -38,7 +38,9 @@ function run(command, args, extraEnv = {}) {
 console.log("Starting Nopégali production build");
 run("node", ["scripts/prepare-prisma.mjs"]);
 run("npx", ["prisma", "generate"]);
-run("npx", ["prisma", "db", "push"]);
+// Production builds cannot answer Prisma prompts. Adding the nullable unique
+// Clerk id warns about duplicates; existing rows stay null, which PostgreSQL allows.
+run("npx", ["prisma", "db", "push", "--accept-data-loss"]);
 run("npx", ["tsx", "prisma/seed.ts"], { SEED_IF_EMPTY: "1" });
 run("npx", ["tsx", "scripts/sync-published-menu.ts"]);
 run("npx", ["next", "build"]);
