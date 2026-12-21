@@ -9,6 +9,14 @@ function token() {
 }
 
 async function main() {
+  if (process.env.SEED_IF_EMPTY === "1") {
+    const existing = await prisma.restaurantSettings.findUnique({ where: { id: "default" } });
+    if (existing) {
+      console.log("Base déjà initialisée, seed ignoré.");
+      return;
+    }
+  }
+
   await prisma.loyaltyLedger.deleteMany();
   await prisma.loyaltyAccount.deleteMany();
   await prisma.payment.deleteMany();

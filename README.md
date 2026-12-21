@@ -31,7 +31,11 @@ Les prix, horaires, téléphones et allergènes de démonstration ne sont pas de
 
 ## Production
 
-1. Passer `DATABASE_URL` à PostgreSQL.
-2. Changer `SESSION_SECRET`.
-3. Désactiver le mode démonstration après validation des contenus.
-4. N'activer TMoney / Flooz qu'après contrat marchand et tests sandbox.
+1. Sur Vercel, créer une base PostgreSQL, par exemple Prisma Postgres ou Neon.
+2. Définir `DATABASE_URL` avec l'URL PostgreSQL, jamais une URL SQLite `file:`.
+3. Définir `SESSION_SECRET` avec une valeur longue et unique.
+4. Définir `NEXT_PUBLIC_APP_URL` avec l'URL publique du site.
+5. Désactiver le mode démonstration après validation des contenus.
+6. N'activer TMoney / Flooz qu'après contrat marchand et tests sandbox.
+
+SQLite reste réservé au développement local. Le build Vercel prépare le schéma PostgreSQL et initialise les données de démonstration seulement si la base est vide.

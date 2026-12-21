@@ -15,6 +15,8 @@ const sans = Source_Sans_3({
   weight: ["400", "500", "600", "700"],
 });
 
+export const dynamic = "force-dynamic";
+
 export const metadata: Metadata = {
   title: {
     default: "Nopégali Restaurant — Lomé",

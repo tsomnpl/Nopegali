@@ -4,7 +4,7 @@
 
 - **Next.js 16 + TypeScript** : un seul socle pour le site public, l'espace client, la salle, la cuisine et l'administration. Utile pour le SEO local et pour une équipe réduite.
 - **Prisma** : schéma versionnable, migrations, accès typé.
-- **SQLite en développement** : PostgreSQL n'est pas installé sur la machine actuelle. La production devra passer à PostgreSQL.
+- **SQLite en développement** : PostgreSQL n'est pas installé sur la machine actuelle. La production Vercel utilise PostgreSQL.
 - **Sessions JWT httpOnly** : pas de mot de passe en clair, cookie inaccessible au JavaScript.
 - **Paiements** : architecture prête, aucun prestataire activé sans clés. Un paiement n'est jamais marqué réussi sur la seule réponse du navigateur.
 
