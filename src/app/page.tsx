@@ -159,7 +159,7 @@ export default async function HomePage() {
               <span>01</span>
               <div>
                 <h3 className="font-serif text-3xl">Consulter la carte</h3>
-                <p>Le menu public reste ouvert sans compte. Les tarifs publiés sont ceux enregistrés dans l&apos;administration.</p>
+                <p>Le menu public reste ouvert sans compte. Les tarifs affichés sont ceux de la carte publiée.</p>
               </div>
             </li>
             <li>
@@ -185,19 +185,18 @@ export default async function HomePage() {
           <BrandKicker>Les espaces</BrandKicker>
           <h2 className="display mt-4 text-5xl md:text-6xl">Salle classique et salle VIP</h2>
           <p className="lede mt-5">
-            Les premières recherches distinguent un espace de restauration classique et une salle VIP climatisée.
-            Ces espaces, leur capacité et leurs photographies restent à valider par le restaurant.
+            Nopégali Boulevard reçoit en salle classique et en salle VIP. La capacité et les photographies de chaque salle seront précisées par le restaurant.
           </p>
           <div className="rooms mt-10">
             <article>
               <p className="kicker">01</p>
               <h3 className="font-serif mt-3 text-4xl">Salle classique</h3>
-              <p className="mt-4 text-muted">Espace de restauration mentionné dans les recherches. Informations officielles à confirmer.</p>
+              <p className="mt-4 text-muted">La salle de restauration de Nopégali Boulevard.</p>
             </article>
             <article>
               <p className="kicker">02</p>
               <h3 className="font-serif mt-3 text-4xl">Salle VIP</h3>
-              <p className="mt-4 text-muted">Salle climatisée mentionnée dans les recherches. Photographie officielle encore attendue.</p>
+              <p className="mt-4 text-muted">La salle VIP, distincte de la salle classique.</p>
             </article>
           </div>
         </div>

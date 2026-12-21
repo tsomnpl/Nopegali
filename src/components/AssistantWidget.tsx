@@ -31,7 +31,7 @@ export function AssistantWidget() {
   }
 
   return (
-    <div className="fixed bottom-5 right-4 z-40">
+    <div className="assistant-dock">
       {open ? (
         <div className="card-brand w-[min(92vw,360px)] bg-ivory" role="dialog" aria-label="Assistant Nopégali">
           <div className="mb-3 flex items-center justify-between">
