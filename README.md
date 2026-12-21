@@ -35,8 +35,11 @@ Les prix, horaires, téléphones et allergènes de démonstration ne sont pas de
 2. Définir `DATABASE_URL` avec l'URL PostgreSQL, jamais une URL SQLite `file:`.
 3. Définir `SESSION_SECRET` avec une valeur longue et unique.
 4. Définir `NEXT_PUBLIC_APP_URL` avec l'URL publique du site.
-5. Désactiver le mode démonstration après validation des contenus.
-6. N'activer TMoney / Flooz qu'après contrat marchand et tests sandbox.
+5. Définir `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY` et `CLERK_SECRET_KEY` pour la connexion Clerk.
+6. Définir `ADMIN_EMAILS` avec les deux e-mails administrateurs, séparés par une virgule.
+7. Définir `RODIUM_API_KEY` pour l'assistant. `RODIUM_BASE_URL` et `RODIUM_MODEL` sont optionnels.
+8. Désactiver le mode démonstration après validation des contenus.
+9. N'activer TMoney / Flooz qu'après contrat marchand et tests sandbox.
 
 SQLite reste réservé au développement local. Le build Vercel prépare le schéma PostgreSQL et initialise les données de démonstration seulement si la base est vide.
 

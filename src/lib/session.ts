@@ -1,6 +1,11 @@
 import { SignJWT, jwtVerify } from "jose";
 import { cookies } from "next/headers";
+import { auth, currentUser } from "@clerk/nextjs/server";
+import bcrypt from "bcryptjs";
+import { randomBytes } from "crypto";
 import { prisma } from "./db";
+import { isAllowlistedAdmin } from "./admin-emails";
+import { isClerkConfigured } from "./clerk";
 import type { Role } from "./roles";
 
 const COOKIE = "nopegali_session";
@@ -42,7 +47,8 @@ export async function clearSession() {
   store.delete(COOKIE);
 }
 
-export async function getSession(): Promise<SessionUser | null> {
+async function getCookieSession(): Promise<SessionUser | null> {
+  if (!process.env.SESSION_SECRET) return null;
   const store = await cookies();
   const token = store.get(COOKIE)?.value;
   if (!token) return null;
@@ -60,6 +66,77 @@ export async function getSession(): Promise<SessionUser | null> {
   } catch {
     return null;
   }
+}
+
+async function getClerkSession(): Promise<SessionUser | null> {
+  if (!isClerkConfigured()) return null;
+
+  try {
+    const { userId } = await auth();
+    if (!userId) return null;
+
+    const clerkUser = await currentUser();
+    const email = clerkUser?.primaryEmailAddress?.emailAddress?.trim().toLowerCase();
+    if (!email) return null;
+
+    const name =
+      [clerkUser?.firstName, clerkUser?.lastName].filter(Boolean).join(" ").trim() ||
+      clerkUser?.username ||
+      email.split("@")[0];
+
+    const allowlisted = isAllowlistedAdmin(email);
+    const existing =
+      (await prisma.user.findUnique({ where: { clerkUserId: userId } })) ??
+      (await prisma.user.findUnique({ where: { email } }));
+
+    const nextRole = allowlisted
+      ? "ADMIN"
+      : existing?.clerkUserId && existing.role === "ADMIN"
+        ? "CUSTOMER"
+        : (existing?.role ?? "CUSTOMER");
+
+    const user = existing
+      ? await prisma.user.update({
+          where: { id: existing.id },
+          data: {
+            clerkUserId: userId,
+            email,
+            name: existing.name || name,
+            role: nextRole,
+            isActive: true,
+          },
+        })
+      : await prisma.user.create({
+          data: {
+            clerkUserId: userId,
+            email,
+            name,
+            role: allowlisted ? "ADMIN" : "CUSTOMER",
+            passwordHash: await bcrypt.hash(randomBytes(24).toString("hex"), 12),
+          },
+        });
+
+    if (!existing && user.role === "CUSTOMER") {
+      await prisma.loyaltyAccount.create({ data: { userId: user.id } }).catch(() => undefined);
+    }
+
+    if (!user.isActive) return null;
+
+    return {
+      id: user.id,
+      email: user.email,
+      name: user.name,
+      role: user.role as Role,
+    };
+  } catch {
+    return null;
+  }
+}
+
+export async function getSession(): Promise<SessionUser | null> {
+  const clerkSession = await getClerkSession();
+  if (clerkSession) return clerkSession;
+  return getCookieSession();
 }
 
 export async function requireUser() {

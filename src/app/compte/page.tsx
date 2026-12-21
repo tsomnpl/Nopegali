@@ -1,10 +1,11 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { PublicShell } from "@/components/PublicShell";
-import { logoutAction } from "@/actions/auth";
+import { LogoutButton } from "@/components/LogoutButton";
 import { PageHero } from "@/components/PageHero";
 import { prisma } from "@/lib/db";
 import { formatFcfa, statusLabel } from "@/lib/format";
+import { isClerkConfigured } from "@/lib/clerk";
 import { getSession } from "@/lib/session";
 
 export default async function AccountPage() {
@@ -21,11 +22,14 @@ export default async function AccountPage() {
       <PageHero kicker="Espace client" title={`Bonjour ${session.name}`} />
       <div className="container-page pb-16">
         <p>Points fidélité : {loyalty?.points ?? 0}</p>
-        <form action={logoutAction} className="mt-4">
-          <button className="btn btn-ghost" type="submit">
-            Déconnexion
-          </button>
-        </form>
+        <div className="mt-4">
+          <LogoutButton clerkEnabled={isClerkConfigured()} />
+        </div>
+        {session.role === "ADMIN" || session.role === "MANAGER" ? (
+          <p className="mt-3">
+            <Link href="/admin">Ouvrir l&apos;administration</Link>
+          </p>
+        ) : null}
         <section className="mt-10">
           <h2 className="font-serif text-3xl">Commandes</h2>
           <div className="mt-4 grid gap-3">

@@ -1,5 +1,6 @@
 import { prisma } from "./db";
 import { formatFcfa } from "./format";
+import { callRodiumChat, getRodiumConfig } from "./rodium";
 import { getSettings } from "./settings";
 
 function normalize(text: string) {
@@ -9,7 +10,7 @@ function normalize(text: string) {
     .replace(/\p{Diacritic}/gu, "");
 }
 
-export async function answerAssistant(question: string) {
+async function answerFromCatalog(question: string) {
   const q = normalize(question);
   const settings = await getSettings();
   const dishes = await prisma.dish.findMany({
@@ -142,5 +143,56 @@ export async function answerAssistant(question: string) {
       { href: "/reservation", label: "Réserver" },
       { href: "/contact", label: "Parler à l'équipe" },
     ],
+  };
+}
+
+export async function answerAssistant(question: string) {
+  const local = await answerFromCatalog(question);
+  if (!getRodiumConfig().configured) {
+    return local;
+  }
+
+  const settings = await getSettings();
+  const dishes = await prisma.dish.findMany({
+    where: { isAvailable: true },
+    include: { category: true },
+    orderBy: { name: "asc" },
+    take: 40,
+  });
+
+  const catalog = dishes
+    .map((dish) => {
+      const price = dish.priceConfirmed
+        ? formatFcfa(dish.priceCents)
+        : `${formatFcfa(dish.priceCents)} (prix non confirmé)`;
+      return `- ${dish.name} | ${dish.category.name} | ${price} | ${dish.description}`;
+    })
+    .join("\n");
+
+  const rodium = await callRodiumChat([
+    {
+      role: "system",
+      content: [
+        "Tu es l'assistant du restaurant Nopégali à Lomé.",
+        "Réponds en français, de façon courte et utile.",
+        "Utilise uniquement les données fournies. N'invente ni prix, ni allergènes, ni horaires, ni disponibilités.",
+        "Si une information n'est pas confirmée, dis-le clairement.",
+        `Restaurant : ${settings.name}, ${settings.address}, ${settings.city}.`,
+        `Mode démonstration : ${settings.demoMode ? "oui" : "non"}.`,
+        "Catalogue actuel :",
+        catalog || "Aucun plat disponible.",
+        `Réponse locale de secours déjà calculée : ${local.text}`,
+      ].join("\n"),
+    },
+    { role: "user", content: question },
+  ]);
+
+  if (!rodium.ok) {
+    return local;
+  }
+
+  return {
+    text: rodium.content,
+    links: local.links,
   };
 }

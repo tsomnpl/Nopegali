@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { Show, UserButton } from "@clerk/nextjs";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Logo } from "./Logo";
@@ -13,7 +14,7 @@ const links = [
   { href: "/contact", label: "Contact" },
 ];
 
-export function PublicHeader() {
+export function PublicHeader({ clerkEnabled = false }: { clerkEnabled?: boolean }) {
   const pathname = usePathname();
   const onHero = pathname === "/";
   const [scrolled, setScrolled] = useState(false);
@@ -27,10 +28,6 @@ export function PublicHeader() {
     window.addEventListener("scroll", onScroll, { passive: true });
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
-
-  useEffect(() => {
-    setOpen(false);
-  }, [pathname]);
 
   return (
     <header
@@ -53,9 +50,25 @@ export function PublicHeader() {
           <Link href="/panier" className={`nav-link nav-meta hidden sm:inline ${overlay ? "" : ""}`}>
             Panier
           </Link>
-          <Link href="/compte" className="nav-link nav-meta hidden sm:inline">
-            Compte
-          </Link>
+          {clerkEnabled ? (
+            <div className="hidden items-center gap-2 sm:flex">
+              <Show when="signed-out">
+                <Link href="/connexion" className="nav-link nav-meta">
+                  Compte
+                </Link>
+              </Show>
+              <Show when="signed-in">
+                <Link href="/compte" className="nav-link nav-meta">
+                  Compte
+                </Link>
+                <UserButton />
+              </Show>
+            </div>
+          ) : (
+            <Link href="/compte" className="nav-link nav-meta hidden sm:inline">
+              Compte
+            </Link>
+          )}
           <Link href="/reservation" className={`btn ${overlay ? "btn-gold" : ""} px-3`}>
             <span className="hidden sm:inline">Réserver une table</span>
             <span className="sm:hidden">Réserver</span>
@@ -74,7 +87,7 @@ export function PublicHeader() {
       {open ? (
         <nav id="mobile-nav" className="container-wide grid gap-3 pb-4 lg:hidden" aria-label="Navigation mobile">
           {links.map((link) => (
-            <Link key={link.href} href={link.href} className="nav-link">
+            <Link key={link.href} href={link.href} className="nav-link" onClick={() => setOpen(false)}>
               {link.label}
             </Link>
           ))}

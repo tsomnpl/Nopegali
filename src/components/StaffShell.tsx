@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { logoutAction } from "@/actions/auth";
+import { LogoutButton } from "@/components/LogoutButton";
+import { isClerkConfigured } from "@/lib/clerk";
 import { getSession } from "@/lib/session";
 import { isStaff, ROLE_LABELS } from "@/lib/roles";
 import { Logo } from "./Logo";
@@ -32,11 +33,7 @@ export async function StaffShell({ children }: { children: React.ReactNode }) {
           <p className="text-sm text-muted">
             {session.name} · {ROLE_LABELS[session.role]}
           </p>
-          <form action={logoutAction}>
-            <button className="btn btn-ghost" type="submit">
-              Sortir
-            </button>
-          </form>
+          <LogoutButton label="Sortir" clerkEnabled={isClerkConfigured()} />
         </div>
         <nav className="container-page flex gap-4 overflow-x-auto pb-3 text-sm">
           {links.map((link) => (

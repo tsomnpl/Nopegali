@@ -1,5 +1,8 @@
 import type { Metadata } from "next";
+import { ClerkProvider } from "@clerk/nextjs";
+import { frFR } from "@clerk/localizations";
 import { Cormorant_Garamond, Source_Sans_3 } from "next/font/google";
+import { isClerkConfigured } from "@/lib/clerk";
 import "./globals.css";
 
 const serif = Cormorant_Garamond({
@@ -26,10 +29,20 @@ export const metadata: Metadata = {
     "Nopégali Boulevard à Lomé : cuisine togolaise, africaine et européenne. Informations à confirmer par le restaurant.",
 };
 
-export default function RootLayout({ children }: LayoutProps<"/">) {
+export default function RootLayout({ children }: { children: React.ReactNode }) {
+  const clerkEnabled = isClerkConfigured();
+
   return (
     <html lang="fr" data-scroll-behavior="smooth" className={`${serif.variable} ${sans.variable} h-full antialiased`}>
-      <body className="min-h-full flex flex-col">{children}</body>
+      <body className="min-h-full flex flex-col">
+        {clerkEnabled ? (
+          <ClerkProvider localization={frFR} signInUrl="/connexion" signUpUrl="/inscription">
+            {children}
+          </ClerkProvider>
+        ) : (
+          children
+        )}
+      </body>
     </html>
   );
 }

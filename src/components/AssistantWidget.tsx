@@ -33,7 +33,7 @@ export function AssistantWidget() {
             </button>
           </div>
           <p className="mb-3 text-sm text-muted">
-            Je réponds uniquement avec les données enregistrées. Je n&apos;invente ni prix ni allergènes.
+            Je m&apos;appuie sur le catalogue enregistré. Je n&apos;invente ni prix ni allergènes.
           </p>
           <form onSubmit={ask} className="grid gap-2">
             <textarea
