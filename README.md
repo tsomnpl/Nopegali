@@ -39,3 +39,5 @@ Les prix, horaires, téléphones et allergènes de démonstration ne sont pas de
 6. N'activer TMoney / Flooz qu'après contrat marchand et tests sandbox.
 
 SQLite reste réservé au développement local. Le build Vercel prépare le schéma PostgreSQL et initialise les données de démonstration seulement si la base est vide.
+
+Si le dashboard Vercel a encore l'ancien Build Command `next build`, le remplacer par `node scripts/vercel-build.mjs`, puis redéployer le dernier commit de `main`.

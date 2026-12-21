@@ -4,6 +4,7 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
+    "predev": "node scripts/prepare-prisma.mjs && prisma generate",
     "build": "node scripts/vercel-build.mjs",
     "start": "next start",
     "lint": "eslint",

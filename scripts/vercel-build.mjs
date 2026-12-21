@@ -1,5 +1,29 @@
 import { spawnSync } from "node:child_process";
 
+function clean(value) {
+  return (value ?? "").trim().replace(/^['"]|['"]$/g, "");
+}
+
+function resolveDatabaseUrl() {
+  return (
+    [
+      process.env.DATABASE_URL,
+      process.env.POSTGRES_PRISMA_URL,
+      process.env.PRISMA_DATABASE_URL,
+      process.env.POSTGRES_URL,
+      process.env.DATABASE_URL_UNPOOLED,
+      process.env.POSTGRES_URL_NON_POOLING,
+    ]
+      .map(clean)
+      .find(Boolean) ?? ""
+  );
+}
+
+const databaseUrl = resolveDatabaseUrl();
+if (databaseUrl) {
+  process.env.DATABASE_URL = databaseUrl;
+}
+
 function run(command, args, extraEnv = {}) {
   const result = spawnSync(command, args, {
     stdio: "inherit",
@@ -11,6 +35,7 @@ function run(command, args, extraEnv = {}) {
   }
 }
 
+console.log("Starting Nopégali production build");
 run("node", ["scripts/prepare-prisma.mjs"]);
 run("npx", ["prisma", "generate"]);
 run("npx", ["prisma", "db", "push"]);
