@@ -10,7 +10,12 @@ export default function LoginPage() {
 
   return (
     <PublicShell>
-      <PageHero kicker="Compte" title="Connexion client" />
+      <PageHero
+        kicker="Compte"
+        title="Connexion"
+        lede="Le compte reste facultatif. Le menu et la réservation restent ouverts sans connexion."
+        tone="chocolate"
+      />
       <div className="container-page pb-16">
         {clerkEnabled ? (
           <div className="flex justify-center">

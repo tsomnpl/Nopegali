@@ -2,6 +2,7 @@ import { DishCard } from "@/components/DishCard";
 import { PageHero } from "@/components/PageHero";
 import { PublicShell } from "@/components/PublicShell";
 import { prisma } from "@/lib/db";
+import { PORTION_NOTE, publicDishWhere } from "@/lib/menu";
 
 export default async function MenuPage({
   searchParams,
@@ -10,20 +11,17 @@ export default async function MenuPage({
 }) {
   const params = await searchParams;
   const categories = await prisma.category.findMany({
-    where: { isActive: true },
+    where: { isActive: true, dishes: { some: publicDishWhere } },
     orderBy: { sortOrder: "asc" },
   });
 
   const dishes = await prisma.dish.findMany({
     where: {
-      isAvailable: true,
+      ...publicDishWhere,
       ...(params.categorie ? { category: { slug: params.categorie } } : {}),
       ...(params.q
         ? {
-            OR: [
-              { name: { contains: params.q } },
-              { description: { contains: params.q } },
-            ],
+            OR: [{ name: { contains: params.q } }, { description: { contains: params.q } }],
           }
         : {}),
       ...(params.filtre === "vegetarien" ? { isVegetarian: true } : {}),
@@ -32,7 +30,7 @@ export default async function MenuPage({
       ...(params.filtre === "populaire" ? { isPopular: true } : {}),
       ...(params.filtre === "nouveau" ? { isNew: true } : {}),
     },
-    include: { category: true },
+    include: { category: true, variants: { orderBy: { priceCents: "asc" } } },
     orderBy:
       params.tri === "prix"
         ? { priceCents: "asc" }
@@ -43,13 +41,9 @@ export default async function MenuPage({
 
   return (
     <PublicShell>
-      <PageHero
-        kicker="Menu numérique"
-        title="La carte"
-        lede="Catalogue administrable. Les prix de démonstration ne sont pas des tarifs officiels. Chaque plat attend sa photographie officielle."
-      />
+      <PageHero kicker="Menu numérique" title="La carte" lede={PORTION_NOTE} />
       <div className="container-page pb-16">
-        <form className="card-brand grid gap-3 md:grid-cols-4">
+        <form className="menu-filters">
           <input className="input" name="q" placeholder="Rechercher un plat" defaultValue={params.q} />
           <select className="select" name="categorie" defaultValue={params.categorie ?? ""}>
             <option value="">Toutes les catégories</option>
@@ -59,29 +53,32 @@ export default async function MenuPage({
               </option>
             ))}
           </select>
-          <select className="select" name="filtre" defaultValue={params.filtre ?? ""}>
-            <option value="">Tous les filtres</option>
-            <option value="vegetarien">Végétarien</option>
-            <option value="epice">Épicé</option>
-            <option value="sans-porc">Sans porc</option>
-            <option value="populaire">Populaires</option>
-            <option value="nouveau">Nouveautés</option>
-          </select>
           <select className="select" name="tri" defaultValue={params.tri ?? ""}>
-            <option value="">Tri par défaut</option>
+            <option value="">Ordre de la carte</option>
             <option value="prix">Prix croissant</option>
-            <option value="popularite">Popularité</option>
           </select>
-          <button className="btn md:col-span-4" type="submit">
+          <button className="btn" type="submit">
             Filtrer
           </button>
         </form>
 
-        <div className="mt-10 grid gap-6 md:grid-cols-2">
-          {dishes.map((dish) => (
-            <DishCard key={dish.id} dish={dish} showCart />
-          ))}
+        <div className="menu-list mt-10">
+          {categories
+            .filter((category) => !params.categorie || category.slug === params.categorie)
+            .map((category) => {
+              const group = dishes.filter((dish) => dish.categoryId === category.id);
+              if (!group.length) return null;
+              return (
+                <section key={category.id} className="menu-group">
+                  <h2 className="font-serif text-4xl">{category.name}</h2>
+                  {group.map((dish) => (
+                    <DishCard key={dish.id} dish={dish} showCart />
+                  ))}
+                </section>
+              );
+            })}
         </div>
+        {!dishes.length ? <p className="mt-8">Aucun plat publié ne correspond à cette recherche.</p> : null}
       </div>
     </PublicShell>
   );

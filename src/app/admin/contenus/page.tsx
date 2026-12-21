@@ -1,12 +1,13 @@
 import { StaffShell } from "@/components/StaffShell";
-import { savePageAction } from "@/actions/admin";
+import { saveGalleryItemAction, savePageAction } from "@/actions/admin";
 import { prisma } from "@/lib/db";
 
 export default async function AdminContentPage() {
-  const [pages, messages, quotes] = await Promise.all([
+  const [pages, messages, quotes, gallery] = await Promise.all([
     prisma.pageContent.findMany(),
     prisma.contactMessage.findMany({ orderBy: { createdAt: "desc" }, take: 10 }),
     prisma.eventQuote.findMany({ orderBy: { createdAt: "desc" }, take: 10 }),
+    prisma.galleryItem.findMany({ orderBy: { sortOrder: "asc" } }),
   ]);
   return (
     <StaffShell>
@@ -22,6 +23,37 @@ export default async function AdminContentPage() {
             </label>
             <button className="btn" type="submit">
               Enregistrer
+            </button>
+          </form>
+        ))}
+      </div>
+      <h2 className="font-serif mt-10 text-3xl">Galerie</h2>
+      <form action={saveGalleryItemAction} className="card mt-4 grid gap-3 md:grid-cols-2">
+        <input className="input" name="title" placeholder="Titre" required />
+        <input className="input" name="kind" placeholder="Type" defaultValue="DISH" />
+        <input className="input md:col-span-2" name="imageUrl" placeholder="Chemin de la photographie officielle" />
+        <input className="input md:col-span-2" name="caption" placeholder="Légende" />
+        <label className="flex items-center gap-2">
+          <input type="checkbox" name="published" /> Publié
+        </label>
+        <button className="btn" type="submit">
+          Ajouter une image
+        </button>
+      </form>
+      <div className="mt-4 grid gap-4">
+        {gallery.map((item) => (
+          <form key={item.id} action={saveGalleryItemAction} className="card grid gap-3 md:grid-cols-2">
+            <input type="hidden" name="id" value={item.id} />
+            <input className="input" name="title" defaultValue={item.title} />
+            <input className="input" name="kind" defaultValue={item.kind} />
+            <input className="input md:col-span-2" name="imageUrl" defaultValue={item.imageUrl ?? ""} />
+            <input className="input md:col-span-2" name="caption" defaultValue={item.caption ?? ""} />
+            <input className="input" name="sortOrder" type="number" defaultValue={item.sortOrder} />
+            <label className="flex items-center gap-2">
+              <input type="checkbox" name="published" defaultChecked={item.published} /> Publié
+            </label>
+            <button className="btn md:col-span-2" type="submit">
+              Enregistrer l&apos;image
             </button>
           </form>
         ))}

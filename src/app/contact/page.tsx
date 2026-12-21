@@ -1,5 +1,4 @@
 import { PageHero } from "@/components/PageHero";
-import { PhotoSlot } from "@/components/PhotoSlot";
 import { PublicShell } from "@/components/PublicShell";
 import { ContactForm } from "@/components/ContactForm";
 import { getSettings } from "@/lib/settings";
@@ -16,12 +15,7 @@ export default async function ContactPage() {
       />
       <div className="container-page grid gap-10 pb-16 lg:grid-cols-[0.95fr_1.05fr]">
         <div>
-          <PhotoSlot
-            frame="wide"
-            expect="Façade et accès Boulevard"
-            note="Photographie officielle de l'entrée, utile pour situer le restaurant près de Média+."
-          />
-          <div className="mt-6">
+          <div>
             <p>{settings.address}</p>
             <p>
               {settings.district}, {settings.city}

@@ -1,17 +1,42 @@
 import { StaffShell } from "@/components/StaffShell";
-import { saveDishAction } from "@/actions/admin";
+import { saveCategoryAction, saveDishAction } from "@/actions/admin";
 import { prisma } from "@/lib/db";
-import { formatFcfa } from "@/lib/format";
+import { formatPublishedPrices } from "@/lib/menu";
+
+function priceField(dish: { priceCents: number | null; variants: { priceCents: number | null }[] }) {
+  const prices = dish.variants
+    .map((variant) => variant.priceCents)
+    .filter((price): price is number => price != null)
+    .map((price) => Math.round(price / 100));
+  if (prices.length) return prices.join(" / ");
+  return dish.priceCents != null ? String(Math.round(dish.priceCents / 100)) : "";
+}
 
 export default async function AdminMenuPage() {
   const [dishes, categories] = await Promise.all([
-    prisma.dish.findMany({ include: { category: true }, orderBy: { sortOrder: "asc" } }),
+    prisma.dish.findMany({
+      include: { category: true, variants: { orderBy: { priceCents: "asc" } } },
+      orderBy: { sortOrder: "asc" },
+    }),
     prisma.category.findMany({ orderBy: { sortOrder: "asc" } }),
   ]);
 
   return (
     <StaffShell>
       <h1 className="font-serif text-4xl">Gestion du menu</h1>
+      <p className="mt-3 text-muted">
+        Saisissez un ou plusieurs tarifs séparés par une barre, par exemple 1000 / 1500 / 2000. Ne nommez pas une portion tant que le restaurant ne l&apos;a pas confirmée.
+      </p>
+
+      <form action={saveCategoryAction} className="card mt-6 grid gap-3 md:grid-cols-4">
+        <input className="input" name="name" placeholder="Nom de catégorie" required />
+        <input className="input" name="slug" placeholder="slug" required />
+        <input className="input" name="sortOrder" type="number" placeholder="Ordre" defaultValue={categories.length + 1} />
+        <button className="btn" type="submit">
+          Ajouter la catégorie
+        </button>
+      </form>
+
       <form action={saveDishAction} className="card mt-6 grid gap-3 md:grid-cols-2">
         <input type="hidden" name="id" value="" />
         <input className="input" name="name" placeholder="Nom du plat" required />
@@ -23,8 +48,9 @@ export default async function AdminMenuPage() {
             </option>
           ))}
         </select>
-        <input className="input" name="price" type="number" placeholder="Prix FCFA" />
-        <textarea className="textarea md:col-span-2" name="description" placeholder="Description" required />
+        <input className="input" name="price" placeholder="Tarifs FCFA, ex. 1000 / 1500" />
+        <input className="input md:col-span-2" name="photoUrl" placeholder="Chemin ou URL de la photo officielle" />
+        <textarea className="textarea md:col-span-2" name="description" placeholder="Description validée, si disponible" />
         <label className="flex items-center gap-2">
           <input type="checkbox" name="isAvailable" defaultChecked /> Disponible
         </label>
@@ -49,12 +75,8 @@ export default async function AdminMenuPage() {
                 </option>
               ))}
             </select>
-            <input
-              className="input"
-              name="price"
-              type="number"
-              defaultValue={dish.priceCents != null ? dish.priceCents / 100 : ""}
-            />
+            <input className="input" name="price" defaultValue={priceField(dish)} />
+            <input className="input md:col-span-2" name="photoUrl" defaultValue={dish.photoUrl ?? ""} placeholder="Photo officielle" />
             <textarea className="textarea md:col-span-2" name="description" defaultValue={dish.description} />
             <input className="input md:col-span-2" name="composition" defaultValue={dish.composition ?? ""} placeholder="Composition" />
             <input className="input md:col-span-2" name="allergens" placeholder="Allergènes, séparés par des virgules" />
@@ -77,7 +99,9 @@ export default async function AdminMenuPage() {
               <input type="checkbox" name="allergensVerified" defaultChecked={dish.allergensVerified} /> Allergènes validés
             </label>
             <p className="text-sm text-muted md:col-span-2">
-              Affichage actuel : {formatFcfa(dish.priceCents)} {dish.priceConfirmed ? "" : "· non confirmé"}
+              Affichage actuel : {formatPublishedPrices(dish)}
+              {!dish.priceConfirmed ? " · non confirmé" : ""}
+              {!dish.isAvailable ? " · masqué du menu public" : ""}
             </p>
             <button className="btn md:col-span-2" type="submit">
               Enregistrer

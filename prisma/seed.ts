@@ -1,6 +1,13 @@
 import { PrismaClient } from "@prisma/client";
 import bcrypt from "bcryptjs";
 import { randomBytes } from "crypto";
+import {
+  HERO_IMAGE_PATH,
+  PUBLISHED_CATEGORIES,
+  PUBLISHED_DISHES,
+  fcfaToCents,
+  tariffName,
+} from "./published-menu";
 
 const prisma = new PrismaClient();
 
@@ -165,7 +172,7 @@ async function main() {
     {
       question: "Les prix affichés sont-ils officiels ?",
       answer:
-        "Non. Tant que le mode démonstration est actif, les montants servent uniquement à tester la commande. Le restaurant doit confirmer chaque prix dans l'administration.",
+        "Les tarifs publiés sont ceux transcrits depuis la page TikTok du restaurant. La correspondance entre chaque montant et une portion doit encore être confirmée par l'établissement.",
       sortOrder: 1,
     },
     {
@@ -193,131 +200,46 @@ async function main() {
 
   await prisma.galleryItem.createMany({
     data: [
+      {
+        title: "Photographie culinaire",
+        kind: "DISH",
+        caption: "Photographie fournie pour le site Nopégali.",
+        imageUrl: HERO_IMAGE_PATH,
+        published: true,
+        sortOrder: 0,
+      },
       { title: "Salle classique", kind: "SPACE", caption: "Photo officielle à fournir par le restaurant.", published: false, sortOrder: 1 },
       { title: "Salle VIP climatisée", kind: "SPACE", caption: "Photo officielle à fournir par le restaurant.", published: false, sortOrder: 2 },
       { title: "Façade Boulevard", kind: "SPACE", caption: "Photo officielle à fournir par le restaurant.", published: false, sortOrder: 3 },
     ],
   });
 
-  const categories = [
-    { slug: "specialites-togolaises", name: "Spécialités togolaises", sortOrder: 1 },
-    { slug: "sauces", name: "Sauces", sortOrder: 2 },
-    { slug: "grillades", name: "Grillades et volailles", sortOrder: 3 },
-    { slug: "cuisine-europeenne", name: "Cuisine européenne", sortOrder: 4 },
-    { slug: "accompagnements", name: "Accompagnements", sortOrder: 5 },
-    { slug: "boissons", name: "Boissons", sortOrder: 6 },
-  ];
   const createdCats = [];
-  for (const category of categories) {
-    createdCats.push(await prisma.category.create({ data: category }));
+  for (const category of PUBLISHED_CATEGORIES) {
+    createdCats.push(await prisma.category.create({ data: { ...category, isActive: true } }));
   }
   const cat = Object.fromEntries(createdCats.map((c) => [c.slug, c.id]));
 
-  const dishes = [
-    {
-      slug: "fufu",
-      name: "Fufu",
-      description: "Spécialité évoquée dans les premières recherches. Description officielle à confirmer.",
-      categoryId: cat["specialites-togolaises"],
-      priceCents: 350000,
-      isPopular: true,
-      isPorkFree: true,
-    },
-    {
-      slug: "poisson-sauce-arachide",
-      name: "Poisson, sauce arachide",
-      description: "Association mentionnée dans les guides locaux. Composition et prix à valider.",
-      categoryId: cat["specialites-togolaises"],
-      priceCents: 450000,
-      isPopular: true,
-    },
-    {
-      slug: "sauce-gombo",
-      name: "Sauce gombo",
-      description: "Sauce citée parmi les spécialités du restaurant. Recette officielle à renseigner.",
-      categoryId: cat["sauces"],
-      priceCents: 150000,
-      isVegetarian: true,
-    },
-    {
-      slug: "sauce-gboma",
-      name: "Sauce gboma",
-      description: "Sauce mentionnée dans le brief projet. Disponibilité à confirmer.",
-      categoryId: cat["sauces"],
-      priceCents: 150000,
-      isVegetarian: true,
-    },
-    {
-      slug: "sauce-arachide",
-      name: "Sauce arachide (Azin)",
-      description: "Sauce d'arachide évoquée dans les premières recherches.",
-      categoryId: cat["sauces"],
-      priceCents: 150000,
-    },
-    {
-      slug: "poulet-yassa",
-      name: "Poulet Yassa",
-      description: "Plat mentionné dans le brief. Présence à la carte à confirmer.",
-      categoryId: cat["grillades"],
-      priceCents: 400000,
-      isSpicy: true,
-    },
-    {
-      slug: "pintade",
-      name: "Pintade",
-      description: "Certains guides évoquent une pintade, parfois présentée en version VIP. À confirmer.",
-      categoryId: cat["grillades"],
-      priceCents: 550000,
-      isPopular: true,
-    },
-    {
-      slug: "plat-europeen-demo",
-      name: "Suggestion européenne",
-      description: "Emplacement provisoire pour la cuisine européenne. Le plat réel sera saisi par le restaurant.",
-      categoryId: cat["cuisine-europeenne"],
-      priceCents: 500000,
-      isNew: true,
-    },
-    {
-      slug: "riz",
-      name: "Riz",
-      description: "Accompagnement. Prix et portions à confirmer.",
-      categoryId: cat["accompagnements"],
-      priceCents: 100000,
-      isVegetarian: true,
-      isPorkFree: true,
-    },
-    {
-      slug: "option-vegetarienne",
-      name: "Assiette végétarienne",
-      description: "Option végétarienne mentionnée dans les recherches publiques. Composition à valider.",
-      categoryId: cat["specialites-togolaises"],
-      priceCents: 300000,
-      isVegetarian: true,
-      isDailySpecial: true,
-    },
-    {
-      slug: "boisson-demo",
-      name: "Boisson",
-      description: "Catégorie à compléter avec la carte réelle des boissons.",
-      categoryId: cat["boissons"],
-      priceCents: 100000,
-      isVegetarian: true,
-    },
-  ];
-
-  for (const [index, dish] of dishes.entries()) {
+  for (const dish of PUBLISHED_DISHES) {
+    const prices = dish.pricesFcfa.map(fcfaToCents);
     await prisma.dish.create({
       data: {
-        ...dish,
-        priceConfirmed: false,
+        slug: dish.slug,
+        name: dish.name,
+        description: "",
+        categoryId: cat[dish.categorySlug],
+        priceCents: prices[0] ?? null,
+        priceConfirmed: true,
+        isAvailable: true,
         allergensJson: "[]",
         allergensVerified: false,
-        sortOrder: index + 1,
+        sortOrder: dish.sortOrder,
         variants: {
-          create: [
-            { name: "Portion standard", priceCents: dish.priceCents, isDefault: true },
-          ],
+          create: dish.pricesFcfa.map((amount, index) => ({
+            name: tariffName(amount),
+            priceCents: fcfaToCents(amount),
+            isDefault: index === 0,
+          })),
         },
       },
     });

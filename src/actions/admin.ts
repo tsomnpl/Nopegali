@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/db";
+import { parsePriceList } from "@/lib/menu";
 import { getSession } from "@/lib/session";
 import {
   canManageContent,
@@ -28,8 +29,10 @@ export async function saveDishAction(formData: FormData) {
   const description = String(formData.get("description") ?? "").trim();
   const categoryId = String(formData.get("categoryId") ?? "");
   const priceRaw = String(formData.get("price") ?? "").trim();
-  const priceCents = priceRaw ? Math.round(Number(priceRaw) * 100) : null;
+  const amounts = parsePriceList(priceRaw);
+  const priceCents = amounts[0] != null ? Math.round(amounts[0] * 100) : null;
   const priceConfirmed = formData.get("priceConfirmed") === "on";
+  const photoUrl = String(formData.get("photoUrl") ?? "").trim() || null;
 
   const data = {
     name,
@@ -38,6 +41,7 @@ export async function saveDishAction(formData: FormData) {
     categoryId,
     priceCents,
     priceConfirmed,
+    photoUrl,
     composition: String(formData.get("composition") ?? "").trim() || null,
     isAvailable: formData.get("isAvailable") === "on",
     isPopular: formData.get("isPopular") === "on",
@@ -55,10 +59,20 @@ export async function saveDishAction(formData: FormData) {
     ),
   };
 
-  if (id) {
-    await prisma.dish.update({ where: { id }, data });
-  } else {
-    await prisma.dish.create({ data });
+  const saved = id
+    ? await prisma.dish.update({ where: { id }, data })
+    : await prisma.dish.create({ data });
+
+  await prisma.dishVariant.deleteMany({ where: { dishId: saved.id } });
+  if (amounts.length) {
+    await prisma.dishVariant.createMany({
+      data: amounts.map((amount, index) => ({
+        dishId: saved.id,
+        name: `Tarif ${amount.toLocaleString("fr-FR")} FCFA`,
+        priceCents: Math.round(amount * 100),
+        isDefault: index === 0,
+      })),
+    });
   }
 
   await prisma.auditLog.create({
@@ -70,7 +84,56 @@ export async function saveDishAction(formData: FormData) {
     },
   });
   revalidatePath("/menu");
+  revalidatePath("/");
   revalidatePath("/admin/menu");
+}
+
+export async function saveCategoryAction(formData: FormData) {
+  await requireRole(canManageMenu);
+  const name = String(formData.get("name") ?? "").trim();
+  const slug = String(formData.get("slug") ?? "")
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9-]+/g, "-");
+  if (!name || !slug) return;
+  await prisma.category.upsert({
+    where: { slug },
+    update: {
+      name,
+      isActive: formData.get("isActive") === "on",
+      sortOrder: Number(formData.get("sortOrder") ?? 0) || 0,
+    },
+    create: {
+      name,
+      slug,
+      isActive: true,
+      sortOrder: Number(formData.get("sortOrder") ?? 0) || 0,
+    },
+  });
+  revalidatePath("/menu");
+  revalidatePath("/admin/menu");
+}
+
+export async function saveGalleryItemAction(formData: FormData) {
+  await requireRole(canManageContent);
+  const id = String(formData.get("id") ?? "");
+  const data = {
+    title: String(formData.get("title") ?? "").trim(),
+    caption: String(formData.get("caption") ?? "").trim() || null,
+    kind: String(formData.get("kind") ?? "DISH"),
+    imageUrl: String(formData.get("imageUrl") ?? "").trim() || null,
+    published: formData.get("published") === "on",
+    sortOrder: Number(formData.get("sortOrder") ?? 0) || 0,
+  };
+  if (!data.title) return;
+  if (id) {
+    await prisma.galleryItem.update({ where: { id }, data });
+  } else {
+    await prisma.galleryItem.create({ data });
+  }
+  revalidatePath("/galerie");
+  revalidatePath("/");
+  revalidatePath("/admin/contenus");
 }
 
 export async function saveSettingsAction(formData: FormData) {

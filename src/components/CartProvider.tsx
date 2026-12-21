@@ -1,9 +1,11 @@
 "use client";
 
 import { createContext, useContext, useEffect, useMemo, useState } from "react";
+import { cartLineKey } from "@/lib/menu";
 
 export type CartLine = {
   dishId: string;
+  variantId?: string;
   slug: string;
   name: string;
   priceCents: number;
@@ -14,7 +16,7 @@ export type CartLine = {
 type CartContextValue = {
   items: CartLine[];
   add: (line: Omit<CartLine, "quantity">, quantity?: number) => void;
-  setQty: (dishId: string, quantity: number) => void;
+  setQty: (lineKey: string, quantity: number) => void;
   clear: () => void;
   total: number;
   tableToken?: string;
@@ -33,8 +35,11 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     const raw = localStorage.getItem(KEY);
+    const table = localStorage.getItem(TABLE_KEY) ?? undefined;
+    // Hydration from localStorage must happen after mount.
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- cart persistence is browser-only
     if (raw) setItems(JSON.parse(raw) as CartLine[]);
-    setTableTokenState(localStorage.getItem(TABLE_KEY) ?? undefined);
+    setTableTokenState(table);
     setReady(true);
   }, []);
 
@@ -49,22 +54,21 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
       tableToken,
       add: (line, quantity = 1) => {
         setItems((current) => {
-          const existing = current.find((item) => item.dishId === line.dishId);
+          const key = cartLineKey(line);
+          const existing = current.find((item) => cartLineKey(item) === key);
           if (existing) {
             return current.map((item) =>
-              item.dishId === line.dishId
-                ? { ...item, quantity: item.quantity + quantity }
-                : item,
+              cartLineKey(item) === key ? { ...item, quantity: item.quantity + quantity } : item,
             );
           }
           return [...current, { ...line, quantity }];
         });
       },
-      setQty: (dishId, quantity) => {
+      setQty: (lineKey, quantity) => {
         setItems((current) =>
           quantity <= 0
-            ? current.filter((item) => item.dishId !== dishId)
-            : current.map((item) => (item.dishId === dishId ? { ...item, quantity } : item)),
+            ? current.filter((item) => cartLineKey(item) !== lineKey)
+            : current.map((item) => (cartLineKey(item) === lineKey ? { ...item, quantity } : item)),
         );
       },
       clear: () => setItems([]),

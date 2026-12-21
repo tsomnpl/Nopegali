@@ -27,7 +27,7 @@ Ces comptes n'utilisent aucune donnée personnelle réelle.
 
 ## Règles de contenu
 
-Les prix, horaires, téléphones et allergènes de démonstration ne sont pas des informations officielles. Le bandeau de démonstration reste visible tant que `demoMode` est actif dans l'administration.
+Les tarifs publiés viennent de la transcription TikTok fournie pour la carte. La correspondance entre chaque montant et une portion, les horaires, les téléphones et les allergènes restent à confirmer par le restaurant. Les anciens prix provisoires ne sont plus affichés sur le menu public.
 
 ## Production
 
@@ -41,6 +41,6 @@ Les prix, horaires, téléphones et allergènes de démonstration ne sont pas de
 8. Désactiver le mode démonstration après validation des contenus.
 9. N'activer TMoney / Flooz qu'après contrat marchand et tests sandbox.
 
-SQLite reste réservé au développement local. Le build Vercel prépare le schéma PostgreSQL et initialise les données de démonstration seulement si la base est vide.
+SQLite reste réservé au développement local. Le build Vercel prépare le schéma PostgreSQL, initialise les données seulement si la base est vide, puis synchronise le menu publié sans écraser les plats déjà administrés.
 
 Si le dashboard Vercel a encore l'ancien Build Command `next build`, le remplacer par `node scripts/vercel-build.mjs`, puis redéployer le dernier commit de `main`.

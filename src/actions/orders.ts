@@ -9,6 +9,7 @@ import { getSettings } from "@/lib/settings";
 
 export type CartItemInput = {
   dishId: string;
+  variantId?: string;
   quantity: number;
   notes?: string;
 };
@@ -32,6 +33,7 @@ export async function placeOrderAction(input: {
 
   const dishes = await prisma.dish.findMany({
     where: { id: { in: input.items.map((i) => i.dishId) } },
+    include: { variants: true },
   });
   const byId = Object.fromEntries(dishes.map((d) => [d.id, d]));
 
@@ -42,16 +44,26 @@ export async function placeOrderAction(input: {
     if (!dish || !dish.isAvailable) {
       return { error: "Un plat du panier n'est plus disponible." };
     }
-    if (dish.priceCents == null) {
+    const pricedVariants = dish.variants.filter((variant) => variant.priceCents != null);
+    const variant = item.variantId
+      ? pricedVariants.find((entry) => entry.id === item.variantId)
+      : pricedVariants.length === 1
+        ? pricedVariants[0]
+        : undefined;
+    if (pricedVariants.length > 1 && !variant) {
+      return { error: `Choisissez un tarif publié pour ${dish.name}.` };
+    }
+    const unitPriceCents = variant?.priceCents ?? dish.priceCents;
+    if (unitPriceCents == null || !dish.priceConfirmed) {
       return { error: `${dish.name} n'a pas encore de prix confirmé.` };
     }
     const quantity = Math.max(1, Math.min(20, item.quantity));
-    subtotal += dish.priceCents * quantity;
+    subtotal += unitPriceCents * quantity;
     lines.push({
       dishId: dish.id,
-      name: dish.name,
+      name: variant ? `${dish.name} · ${variant.name}` : dish.name,
       quantity,
-      unitPriceCents: dish.priceCents,
+      unitPriceCents,
       notes: item.notes ?? null,
     });
   }

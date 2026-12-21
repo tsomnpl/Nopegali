@@ -40,4 +40,5 @@ run("node", ["scripts/prepare-prisma.mjs"]);
 run("npx", ["prisma", "generate"]);
 run("npx", ["prisma", "db", "push"]);
 run("npx", ["tsx", "prisma/seed.ts"], { SEED_IF_EMPTY: "1" });
+run("npx", ["tsx", "scripts/sync-published-menu.ts"]);
 run("npx", ["next", "build"]);

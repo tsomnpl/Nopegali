@@ -34,7 +34,7 @@ export function Logo({
         width={dim.width}
         height={dim.height}
         className={`${dim.className} object-contain`}
-        priority={resolvedSize === "header" || resolvedSize === "hero"}
+        preload={resolvedSize === "header" || resolvedSize === "hero"}
       />
     </Link>
   );

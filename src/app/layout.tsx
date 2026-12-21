@@ -21,12 +21,18 @@ const sans = Source_Sans_3({
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
+  metadataBase: new URL(process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000"),
   title: {
     default: "Nopégali Restaurant — Lomé",
     template: "%s · Nopégali",
   },
   description:
-    "Nopégali Boulevard à Lomé : cuisine togolaise, africaine et européenne. Informations à confirmer par le restaurant.",
+    "Nopégali Boulevard à Lomé. Les saveurs d'ici et d'ailleurs. Menu, réservation et contact.",
+  openGraph: {
+    title: "Nopégali Restaurant — Lomé",
+    description: "Les saveurs d'ici et d'ailleurs. Nopégali Boulevard, Lomé.",
+    images: [{ url: "/photos/hero-nopegali.jpg", width: 1024, height: 576, alt: "Photographie culinaire Nopégali" }],
+  },
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

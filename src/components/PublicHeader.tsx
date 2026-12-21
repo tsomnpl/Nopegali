@@ -75,7 +75,7 @@ export function PublicHeader({ clerkEnabled = false }: { clerkEnabled?: boolean 
           </Link>
           <button
             type="button"
-            className="btn btn-ghost px-3 lg:hidden"
+            className="btn btn-ghost px-3 nav-toggle"
             aria-expanded={open}
             aria-controls="mobile-nav"
             onClick={() => setOpen((value) => !value)}

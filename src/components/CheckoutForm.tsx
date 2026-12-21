@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { placeOrderAction } from "@/actions/orders";
 import { useCart } from "./CartProvider";
 import { formatFcfa } from "@/lib/format";
+import { cartLineKey } from "@/lib/menu";
 
 export function CheckoutForm({
   dineInEnabled,
@@ -26,6 +27,7 @@ export function CheckoutForm({
     const result = await placeOrderAction({
       items: cart.items.map((item) => ({
         dishId: item.dishId,
+        variantId: item.variantId,
         quantity: item.quantity,
         notes: item.notes,
       })),
@@ -58,7 +60,7 @@ export function CheckoutForm({
   return (
     <form action={onSubmit} className="grid gap-4">
       {cart.items.map((item) => (
-        <div key={item.dishId} className="flex items-center justify-between gap-3 border-b border-line py-3">
+        <div key={cartLineKey(item)} className="flex items-center justify-between gap-3 border-b border-line py-3">
           <div>
             <p>{item.name}</p>
             <p className="text-sm text-muted">{formatFcfa(item.priceCents)}</p>
@@ -68,7 +70,7 @@ export function CheckoutForm({
             type="number"
             min={0}
             value={item.quantity}
-            onChange={(e) => cart.setQty(item.dishId, Number(e.target.value))}
+            onChange={(e) => cart.setQty(cartLineKey(item), Number(e.target.value))}
           />
         </div>
       ))}

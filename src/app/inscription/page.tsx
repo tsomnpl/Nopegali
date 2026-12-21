@@ -12,7 +12,8 @@ export default function RegisterPage() {
       <PageHero
         kicker="Compte"
         title="Créer un compte"
-        lede="Le compte reste facultatif pour commander."
+        lede="Le compte reste facultatif. Le menu et la réservation restent ouverts sans inscription."
+        tone="chocolate"
       />
       <div className="container-page pb-16">
         {clerkEnabled ? (

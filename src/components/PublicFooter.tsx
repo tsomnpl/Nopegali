@@ -20,7 +20,7 @@ export function PublicFooter({
             <GoldSwoosh />
           </div>
           <p className="mt-4 max-w-sm text-sm text-cream/80">
-            {address}, {city}. Informations à confirmer par le restaurant.
+            {address}, {city}. Les saveurs d&apos;ici et d&apos;ailleurs.
           </p>
         </div>
         <div className="text-sm">
