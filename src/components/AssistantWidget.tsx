@@ -3,6 +3,20 @@
 import { useState } from "react";
 import Link from "next/link";
 
+function renderFormattedText(text: string) {
+  const parts = text.split(/(\*\*[^*]+\*\*)/g);
+  return parts.map((part, index) => {
+    if (part.startsWith("**") && part.endsWith("**") && part.length > 4) {
+      return (
+        <strong key={index} className="font-semibold text-chocolate">
+          {part.slice(2, -2)}
+        </strong>
+      );
+    }
+    return <span key={index}>{part}</span>;
+  });
+}
+
 export function AssistantWidget() {
   const [open, setOpen] = useState(false);
   const [question, setQuestion] = useState("");
@@ -33,17 +47,21 @@ export function AssistantWidget() {
   return (
     <div className="assistant-dock">
       {open ? (
-        <div className="card-brand w-[min(92vw,360px)] bg-ivory" role="dialog" aria-label="Assistant Nopégali">
+        <div className="assistant-dialog" role="dialog" aria-label="Assistant Nopégali">
           <div className="mb-3 flex items-center justify-between">
-            <p className="font-serif text-xl">Assistant Nopégali</p>
-            <button type="button" onClick={() => setOpen(false)} className="text-sm text-muted">
+            <p className="font-serif text-2xl text-chocolate">Assistant Nopégali</p>
+            <button
+              type="button"
+              onClick={() => setOpen(false)}
+              className="text-sm text-muted hover:text-chocolate"
+            >
               Fermer
             </button>
           </div>
-          <p className="mb-3 text-sm text-muted">
+          <p className="mb-3 text-sm leading-relaxed text-muted">
             Je réponds avec la carte et les informations enregistrées. Je n&apos;invente ni prix, ni plat, ni horaire.
           </p>
-          <form onSubmit={ask} className="grid gap-2">
+          <form onSubmit={ask} className="grid gap-2.5">
             <label className="sr-only" htmlFor="assistant-question">
               Votre question
             </label>
@@ -62,21 +80,37 @@ export function AssistantWidget() {
           </form>
           {error ? <p className="mt-3 text-sm text-brown">{error}</p> : null}
           {answer ? (
-            <div className="mt-3 text-sm">
-              <p>{answer.text}</p>
-              <div className="mt-2 flex flex-wrap gap-2">
-                {answer.links?.map((link) => (
-                  <Link key={link.href} href={link.href} className="underline">
-                    {link.label}
-                  </Link>
-                ))}
-              </div>
+            <div className="mt-4 rounded-xl border border-line bg-ivory/60 p-3 text-sm leading-relaxed text-ink">
+              <p className="whitespace-pre-line">{renderFormattedText(answer.text)}</p>
+              {answer.links?.length ? (
+                <div className="mt-2.5 flex flex-wrap gap-3">
+                  {answer.links.map((link) => (
+                    <Link key={link.href} href={link.href} className="font-medium text-brown underline">
+                      {link.label}
+                    </Link>
+                  ))}
+                </div>
+              ) : null}
             </div>
           ) : null}
         </div>
       ) : (
-        <button className="btn btn-gold" type="button" onClick={() => setOpen(true)} aria-expanded={open}>
-          Assistant
+        <button
+          className="assistant-pill"
+          type="button"
+          onClick={() => setOpen(true)}
+          aria-expanded={open}
+        >
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path
+              d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5Z"
+              stroke="currentColor"
+              strokeWidth="1.8"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+          </svg>
+          <span>Assistant</span>
         </button>
       )}
     </div>

@@ -8,8 +8,8 @@ import { Logo } from "./Logo";
 
 const links = [
   { href: "/", label: "Accueil" },
-  { href: "/histoire", label: "Notre histoire" },
   { href: "/menu", label: "Menu" },
+  { href: "/histoire", label: "Notre histoire" },
   { href: "/galerie", label: "Galerie" },
   { href: "/contact", label: "Contact" },
 ];
@@ -33,9 +33,10 @@ export function PublicHeader({ clerkEnabled = false }: { clerkEnabled?: boolean 
     <header
       className={`site-header ${onHero ? "site-header--hero" : ""} ${scrolled ? "is-scrolled" : ""}`}
     >
-      <div className="container-wide flex items-center justify-between gap-4 py-2.5">
+      <div className="brand-trim" aria-hidden="true" />
+      <div className="container-wide flex items-center justify-between gap-4 py-3">
         <Logo variant={logoVariant} size="header" />
-        <nav className="hidden items-center gap-6 lg:flex" aria-label="Navigation principale">
+        <nav className="hidden items-center gap-7 lg:flex" aria-label="Navigation principale">
           {links.map((link) => (
             <Link
               key={link.href}
@@ -46,36 +47,36 @@ export function PublicHeader({ clerkEnabled = false }: { clerkEnabled?: boolean 
             </Link>
           ))}
         </nav>
-        <div className="flex items-center gap-2">
-          <Link href="/panier" className={`nav-link nav-meta hidden sm:inline ${overlay ? "" : ""}`}>
+        <div className="flex items-center gap-3">
+          <Link href="/panier" className="nav-link hidden sm:inline">
             Panier
           </Link>
           {clerkEnabled ? (
-            <div className="hidden items-center gap-2 sm:flex">
+            <div className="hidden items-center gap-3 sm:flex">
               <Show when="signed-out">
-                <Link href="/connexion" className="nav-link nav-meta">
-                  Compte
+                <Link href="/connexion" className="nav-link">
+                  Connexion
                 </Link>
               </Show>
               <Show when="signed-in">
-                <Link href="/compte" className="nav-link nav-meta">
-                  Compte
+                <Link href="/compte" className="nav-link">
+                  Mon compte
                 </Link>
                 <UserButton />
               </Show>
             </div>
           ) : (
-            <Link href="/compte" className="nav-link nav-meta hidden sm:inline">
-              Compte
+            <Link href="/connexion" className="nav-link hidden sm:inline">
+              Connexion
             </Link>
           )}
-          <Link href="/reservation" className={`btn ${overlay ? "btn-gold" : ""} px-3`}>
+          <Link href="/reservation" className="btn btn-gold header-cta">
             <span className="hidden sm:inline">Réserver une table</span>
             <span className="sm:hidden">Réserver</span>
           </Link>
           <button
             type="button"
-            className="btn btn-ghost px-3 nav-toggle"
+            className="btn btn-ghost nav-toggle"
             aria-expanded={open}
             aria-controls="mobile-nav"
             onClick={() => setOpen((value) => !value)}
@@ -91,12 +92,27 @@ export function PublicHeader({ clerkEnabled = false }: { clerkEnabled?: boolean 
               {link.label}
             </Link>
           ))}
-          <Link href="/panier" className="nav-link">
+          <Link href="/panier" className="nav-link" onClick={() => setOpen(false)}>
             Panier
           </Link>
-          <Link href="/compte" className="nav-link">
-            Compte
-          </Link>
+          {clerkEnabled ? (
+            <>
+              <Show when="signed-out">
+                <Link href="/connexion" className="nav-link" onClick={() => setOpen(false)}>
+                  Connexion
+                </Link>
+              </Show>
+              <Show when="signed-in">
+                <Link href="/compte" className="nav-link" onClick={() => setOpen(false)}>
+                  Mon compte
+                </Link>
+              </Show>
+            </>
+          ) : (
+            <Link href="/connexion" className="nav-link" onClick={() => setOpen(false)}>
+              Connexion
+            </Link>
+          )}
         </nav>
       ) : null}
     </header>
