@@ -532,15 +532,21 @@ a {
 
 .home-hero__image {
   object-fit: cover;
-  object-position: 78% 54%;
+  object-position: 70% 56%;
+  transform: scale(1.14);
+  transform-origin: 90% 62%;
 }
 
 .home-hero__shade {
   position: absolute;
   inset: 0;
-  background:
-    linear-gradient(90deg, rgba(13, 6, 3, 0.92) 0%, rgba(13, 6, 3, 0.72) 38%, rgba(13, 6, 3, 0.18) 68%, rgba(13, 6, 3, 0.08) 100%),
-    linear-gradient(180deg, rgba(13, 6, 3, 0.35) 0%, rgba(13, 6, 3, 0.05) 30%, rgba(13, 6, 3, 0.5) 100%);
+  background: linear-gradient(
+    90deg,
+    rgba(12, 5, 2, 0.55) 0%,
+    rgba(12, 5, 2, 0.28) 24%,
+    rgba(12, 5, 2, 0.06) 38%,
+    rgba(12, 5, 2, 0) 48%
+  );
 }
 
 .home-hero__content {
@@ -570,6 +576,7 @@ a {
   line-height: 1.02;
   letter-spacing: -0.02em;
   color: var(--white);
+  text-shadow: 0 2px 20px rgba(10, 4, 2, 0.55);
 }
 
 .home-hero__lede {
@@ -577,7 +584,8 @@ a {
   max-width: 26rem;
   font-size: 1.04rem;
   line-height: 1.65;
-  color: rgba(255, 255, 255, 0.84);
+  color: rgba(255, 255, 255, 0.9);
+  text-shadow: 0 1px 14px rgba(10, 4, 2, 0.55);
 }
 
 .home-hero__location {
@@ -586,7 +594,8 @@ a {
   align-items: center;
   gap: 0.55rem;
   font-size: 0.92rem;
-  color: rgba(255, 255, 255, 0.88);
+  color: rgba(255, 255, 255, 0.92);
+  text-shadow: 0 1px 12px rgba(10, 4, 2, 0.55);
 }
 
 /* Homepage — Section 2: Pure White Split + Circular Plate + 3 Steps */
@@ -1012,21 +1021,30 @@ a {
   }
 
   .home-hero {
-    min-height: calc(100svh - 4.5rem);
+    min-height: auto;
     align-items: flex-end;
+    padding-top: clamp(16rem, 42svh, 21rem);
   }
 
   .home-hero__image {
-    object-position: 78% 58%;
+    bottom: auto !important;
+    height: clamp(18.5rem, 48svh, 23.5rem) !important;
+    object-position: 66% 52%;
+    transform: none;
   }
 
   .home-hero__shade {
-    background:
-      linear-gradient(180deg, rgba(13, 6, 3, 0.25) 0%, rgba(13, 6, 3, 0.2) 34%, rgba(13, 6, 3, 0.78) 64%, rgba(13, 6, 3, 0.95) 100%);
+    background: linear-gradient(
+      180deg,
+      rgba(13, 6, 3, 0) 0%,
+      rgba(13, 6, 3, 0) 34%,
+      rgba(13, 6, 3, 0.92) 48%,
+      #0d0603 55%
+    );
   }
 
   .home-hero__content {
-    padding: 3.5rem 0 5.5rem;
+    padding: 1.5rem 0 5rem;
   }
 
   .home-hero__title {
