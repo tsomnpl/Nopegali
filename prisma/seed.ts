@@ -5,6 +5,7 @@ import {
   HERO_IMAGE_PATH,
   PUBLISHED_CATEGORIES,
   PUBLISHED_DISHES,
+  SHARING_IMAGE_PATH,
   fcfaToCents,
   tariffName,
 } from "./published-menu";
@@ -208,9 +209,17 @@ async function main() {
         published: true,
         sortOrder: 0,
       },
-      { title: "Salle classique", kind: "SPACE", caption: "Photo officielle à fournir par le restaurant.", published: false, sortOrder: 1 },
-      { title: "Salle VIP climatisée", kind: "SPACE", caption: "Photo officielle à fournir par le restaurant.", published: false, sortOrder: 2 },
-      { title: "Façade Boulevard", kind: "SPACE", caption: "Photo officielle à fournir par le restaurant.", published: false, sortOrder: 3 },
+      {
+        title: "Une cuisine qui se partage",
+        kind: "DISH",
+        caption: "Autour d'un même plat chez Nopégali Boulevard.",
+        imageUrl: SHARING_IMAGE_PATH,
+        published: true,
+        sortOrder: 1,
+      },
+      { title: "Salle classique", kind: "SPACE", caption: "Photo officielle à fournir par le restaurant.", published: false, sortOrder: 2 },
+      { title: "Salle VIP climatisée", kind: "SPACE", caption: "Photo officielle à fournir par le restaurant.", published: false, sortOrder: 3 },
+      { title: "Façade Boulevard", kind: "SPACE", caption: "Photo officielle à fournir par le restaurant.", published: false, sortOrder: 4 },
     ],
   });
 
@@ -233,6 +242,7 @@ async function main() {
         isAvailable: true,
         allergensJson: "[]",
         allergensVerified: false,
+        photoUrl: dish.photoUrl,
         sortOrder: dish.sortOrder,
         variants: {
           create: dish.pricesFcfa.map((amount, index) => ({

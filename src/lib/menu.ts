@@ -1,6 +1,12 @@
+import {
+  HERO_IMAGE_PATH,
+  PUBLISHED_DISH_PHOTOS,
+  SHARING_IMAGE_PATH,
+} from "../../prisma/published-menu";
 import { formatFcfa } from "./format";
 
-export const HERO_IMAGE = "/photos/hero-nopegali.jpg";
+export const HERO_IMAGE = HERO_IMAGE_PATH;
+export const SHARING_IMAGE = SHARING_IMAGE_PATH;
 
 export const PORTION_NOTE =
   "Les montants affichés sont ceux transcrits depuis la publication TikTok du restaurant. La correspondance entre chaque tarif et une portion doit encore être confirmée par l'établissement.";
@@ -16,6 +22,10 @@ export type PricedVariant = {
   priceCents: number | null;
 };
 
+export function resolveDishPhoto(dish: { slug: string; photoUrl?: string | null }) {
+  return dish.photoUrl || PUBLISHED_DISH_PHOTOS[dish.slug] || null;
+}
+
 export function publishedPrices(dish: {
   priceCents: number | null;
   variants?: PricedVariant[];
@@ -25,6 +35,15 @@ export function publishedPrices(dish: {
     .filter((price): price is number => price != null);
   if (fromVariants.length) return fromVariants;
   return dish.priceCents == null ? [] : [dish.priceCents];
+}
+
+export function lowestPublishedPrice(dish: {
+  priceCents: number | null;
+  variants?: PricedVariant[];
+}) {
+  const prices = publishedPrices(dish);
+  if (!prices.length) return null;
+  return Math.min(...prices);
 }
 
 export function formatPublishedPrices(dish: {
@@ -45,6 +64,6 @@ export function parsePriceList(raw: string) {
     .filter((amount) => Number.isFinite(amount) && amount > 0);
 }
 
-export function cartLineKey(line: { dishId: string; variantId?: string | null }) {
-  return `${line.dishId}:${line.variantId ?? ""}`;
+export function cartLineKey(line: { dishId: string; variantId?: string | null; groupId?: string | null }) {
+  return `${line.groupId ?? ""}:${line.dishId}:${line.variantId ?? ""}`;
 }

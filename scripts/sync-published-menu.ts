@@ -3,6 +3,7 @@ import {
   HERO_IMAGE_PATH,
   PUBLISHED_CATEGORIES,
   PUBLISHED_DISHES,
+  SHARING_IMAGE_PATH,
   fcfaToCents,
   tariffName,
 } from "../prisma/published-menu";
@@ -56,6 +57,7 @@ async function main() {
           isVegetarian: false,
           isSpicy: false,
           isPorkFree: false,
+          photoUrl: dish.photoUrl,
           sortOrder: dish.sortOrder,
           variants: { create: variants },
         },
@@ -64,7 +66,7 @@ async function main() {
     }
 
     // Un plat encore provisoire est aligné sur la transcription publiée.
-    // Un plat déjà confirmé dans l'administration n'est pas écrasé.
+    // Un plat déjà confirmé dans l'administration n'est pas écrasé, mais reçoit sa photo officielle s'il n'en a pas.
     if (!existing.priceConfirmed) {
       await prisma.dishVariant.deleteMany({ where: { dishId: existing.id } });
       await prisma.dish.update({
@@ -81,9 +83,15 @@ async function main() {
           isPorkFree: false,
           isPopular: false,
           isDailySpecial: false,
+          photoUrl: existing.photoUrl || dish.photoUrl,
           sortOrder: dish.sortOrder,
           variants: { create: variants },
         },
+      });
+    } else if (!existing.photoUrl) {
+      await prisma.dish.update({
+        where: { id: existing.id },
+        data: { photoUrl: dish.photoUrl },
       });
     }
   }
@@ -116,6 +124,22 @@ async function main() {
         imageUrl: HERO_IMAGE_PATH,
         published: true,
         sortOrder: 0,
+      },
+    });
+  }
+
+  const sharingGallery = await prisma.galleryItem.findFirst({
+    where: { imageUrl: SHARING_IMAGE_PATH },
+  });
+  if (!sharingGallery) {
+    await prisma.galleryItem.create({
+      data: {
+        title: "Une cuisine qui se partage",
+        caption: "Autour d'un même plat chez Nopégali Boulevard.",
+        kind: "DISH",
+        imageUrl: SHARING_IMAGE_PATH,
+        published: true,
+        sortOrder: 1,
       },
     });
   }
