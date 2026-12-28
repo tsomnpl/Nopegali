@@ -272,12 +272,11 @@ export async function submitContactAction(formData: FormData): Promise<{ error?:
   const message = String(formData.get("message") ?? "").trim();
   const phone = String(formData.get("phone") ?? "").trim();
   const email = String(formData.get("email") ?? "").trim();
-  if (!name || !message) return { error: "Nom et message requis." };
-  if (!phone && !email) return { error: "Laissez un téléphone ou un e-mail pour recevoir la réponse." };
+  if (!name || !phone || !message) return { error: "Nom, téléphone et message requis." };
   const session = await getSession();
   const code = makeCode("SUP");
   await prisma.contactMessage.create({
-    data: { code, userId: session?.id ?? null, name, phone: phone || null, email: email || null, message },
+    data: { code, userId: session?.id ?? null, name, phone, email: email || null, message },
   });
   await prisma.notification.create({
     data: { audience: "MANAGER", title: `Ticket ${code} de ${name}`, body: message, href: "/admin/support" },

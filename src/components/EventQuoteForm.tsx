@@ -13,7 +13,7 @@ export function EventQuoteForm() {
     <form action={onSubmit} className="card-brand grid max-w-xl gap-4">
       <input className="input" name="name" placeholder="Nom" required />
       <input className="input" name="phone" placeholder="Téléphone" required />
-      <input className="input" name="email" placeholder="E-mail" type="email" />
+      <input className="input" name="email" placeholder="E-mail (facultatif)" type="email" />
       <select className="select" name="eventType" defaultValue="Anniversaire">
         <option>Anniversaire</option>
         <option>Mariage</option>
