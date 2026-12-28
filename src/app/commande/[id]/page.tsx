@@ -1,4 +1,6 @@
+import Link from "next/link";
 import { notFound } from "next/navigation";
+import { CancelOrderButton } from "@/components/CancelOrderButton";
 import { PageHero } from "@/components/PageHero";
 import { PublicShell } from "@/components/PublicShell";
 import { prisma } from "@/lib/db";
@@ -26,6 +28,23 @@ export default async function OrderTrackPage({ params }: { params: Promise<{ id:
             </p>
           ))}
           <p className="mt-4">Total : {formatFcfa(order.totalCents)}</p>
+        </div>
+        <div className="mt-6">
+          {order.status === "PENDING" && order.paymentStatus === "UNPAID" ? (
+            <CancelOrderButton orderId={order.id} />
+          ) : order.status === "CANCELLED" ? (
+            <Link href="/menu" className="btn btn-outline-dark">
+              Retour à la carte
+            </Link>
+          ) : ["ACCEPTED", "PREPARING", "READY"].includes(order.status) ? (
+            <p className="text-sm text-muted">
+              Votre commande est déjà prise en charge. Pour l&apos;annuler,{" "}
+              <Link href="/contact" className="underline">
+                contactez le restaurant
+              </Link>
+              .
+            </p>
+          ) : null}
         </div>
       </div>
     </PublicShell>

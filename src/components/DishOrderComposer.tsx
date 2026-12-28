@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { formatFcfa } from "@/lib/format";
-import { formatPublishedPrices, resolveDishPhoto } from "@/lib/menu";
+import { cartLineKey, formatPublishedPrices, resolveDishPhoto } from "@/lib/menu";
 import { useCart } from "./CartProvider";
 
 export type OrderableVariant = {
@@ -83,6 +83,7 @@ function PairingOrderModal({
   const [addedSummary, setAddedSummary] = useState<{
     lines: Array<{ name: string; priceCents: number; photoUrl: string | null }>;
     totalCents: number;
+    lineKeys: string[];
   } | null>(null);
   const pairingPickerRef = useRef<HTMLDivElement | null>(null);
 
@@ -118,6 +119,18 @@ function PairingOrderModal({
   function selectComplementaryDish(dish: OrderableDish) {
     setSelectedPairId(dish.id);
     setPairVariantId(defaultVariantIdOf(dish));
+    scrollToPicker();
+  }
+
+  function clearPairing() {
+    setSelectedPairId("");
+    setPairVariantId("");
+  }
+
+  function scrollToPicker() {
+    requestAnimationFrame(() => {
+      pairingPickerRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+    });
   }
 
   function handleConfirmAdd() {
@@ -128,7 +141,7 @@ function PairingOrderModal({
     if (wantPairing === "yes" && selectedPairDish) {
       const pairDisplayName = pairVarName ? `${selectedPairDish.name} · ${pairVarName}` : selectedPairDish.name;
       const groupId = makeSelectionGroupId();
-      cart.addMany([
+      const lines = [
         {
           dishId: primaryDish.id,
           variantId: primaryVariantId || undefined,
@@ -149,16 +162,18 @@ function PairingOrderModal({
           notes: `Associé avec ${primaryDish.name}`,
           photoUrl: pairPhoto,
         },
-      ]);
+      ];
+      cart.addMany(lines);
       setAddedSummary({
         lines: [
           { name: primaryDisplayName, priceCents: primaryPrice, photoUrl: primaryPhoto },
           { name: pairDisplayName, priceCents: pairPrice, photoUrl: pairPhoto },
         ],
         totalCents: primaryPrice + pairPrice,
+        lineKeys: lines.map(cartLineKey),
       });
     } else {
-      cart.add({
+      const line = {
         dishId: primaryDish.id,
         variantId: primaryVariantId || undefined,
         slug: primaryDish.slug,
@@ -166,10 +181,12 @@ function PairingOrderModal({
         priceCents: primaryPrice,
         notes: isPrimaryAccompagnement ? "Accompagnement seul" : "Sauce / plat seul",
         photoUrl: primaryPhoto,
-      });
+      };
+      cart.add(line);
       setAddedSummary({
         lines: [{ name: primaryDisplayName, priceCents: primaryPrice, photoUrl: primaryPhoto }],
         totalCents: primaryPrice,
+        lineKeys: [cartLineKey(line)],
       });
     }
     setStep("added");
@@ -255,9 +272,7 @@ function PairingOrderModal({
                     type="button"
                     onClick={() => {
                       setWantPairing("yes");
-                      requestAnimationFrame(() => {
-                        pairingPickerRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
-                      });
+                      scrollToPicker();
                     }}
                     className={`choice-card ${wantPairing === "yes" ? "is-selected" : ""}`}
                   >
@@ -274,8 +289,7 @@ function PairingOrderModal({
                     type="button"
                     onClick={() => {
                       setWantPairing("no");
-                      setSelectedPairId("");
-                      setPairVariantId("");
+                      clearPairing();
                     }}
                     className={`choice-card ${wantPairing === "no" ? "is-selected" : ""}`}
                   >
@@ -291,10 +305,54 @@ function PairingOrderModal({
 
               {wantPairing === "yes" ? (
                 <div ref={pairingPickerRef} className="mt-6 scroll-mt-4">
+                  {selectedPairDish ? (
+                    <div className="pairing-chosen" data-testid="pairing-chosen">
+                      {pairPhoto ? (
+                        <Image
+                          src={pairPhoto}
+                          alt=""
+                          width={56}
+                          height={56}
+                          unoptimized
+                          className="pairing-chosen__photo"
+                        />
+                      ) : null}
+                      <p className="pairing-chosen__title">
+                        {selectedPairVariants.length > 1
+                          ? `${selectedPairDish.name} : choisissez le tarif`
+                          : `${selectedPairDish.name} · ${formatFcfa(pairPrice)}`}
+                      </p>
+                      {selectedPairVariants.length > 1 ? (
+                        <div className="pairing-chosen__tariffs">
+                          {selectedPairVariants.map((variant) => (
+                            <button
+                              key={variant.id}
+                              type="button"
+                              aria-pressed={pairVariantId === variant.id}
+                              onClick={() => setPairVariantId(variant.id)}
+                              className={`tariff-pill ${pairVariantId === variant.id ? "is-selected" : ""}`}
+                            >
+                              {formatFcfa(variant.priceCents)}
+                            </button>
+                          ))}
+                        </div>
+                      ) : null}
+                      <button
+                        type="button"
+                        className="remove-btn pairing-chosen__remove"
+                        onClick={clearPairing}
+                        aria-label={`Annuler le choix ${selectedPairDish.name}`}
+                      >
+                        ×
+                      </button>
+                    </div>
+                  ) : null}
                   <p className="text-xs font-semibold uppercase tracking-[0.14em] text-muted">
-                    {isPrimaryAccompagnement
-                      ? "Choisissez votre sauce ou plat"
-                      : "Choisissez votre accompagnement"}
+                    {selectedPairDish
+                      ? "Ou changez de choix"
+                      : isPrimaryAccompagnement
+                        ? "Choisissez votre sauce ou plat"
+                        : "Choisissez votre accompagnement"}
                   </p>
                   <div className="pairing-grid mt-3">
                     {complementaryDishes.map((dish) => {
@@ -325,26 +383,6 @@ function PairingOrderModal({
                       );
                     })}
                   </div>
-
-                  {selectedPairDish && selectedPairVariants.length > 1 ? (
-                    <div className="mt-5 rounded-2xl border border-line bg-cream/40 p-4">
-                      <p className="text-xs font-semibold uppercase tracking-[0.14em] text-chocolate">
-                        Tarif pour {selectedPairDish.name}
-                      </p>
-                      <div className="mt-2.5 flex flex-wrap gap-2">
-                        {selectedPairVariants.map((variant) => (
-                          <button
-                            key={variant.id}
-                            type="button"
-                            onClick={() => setPairVariantId(variant.id)}
-                            className={`tariff-pill ${pairVariantId === variant.id ? "is-selected" : ""}`}
-                          >
-                            {formatFcfa(variant.priceCents)}
-                          </button>
-                        ))}
-                      </div>
-                    </div>
-                  ) : null}
                 </div>
               ) : null}
             </div>
@@ -354,14 +392,19 @@ function PairingOrderModal({
                 <p className="text-xs uppercase tracking-[0.14em] text-muted">Total sélection</p>
                 <p className="font-serif text-3xl leading-none text-chocolate">{formatFcfa(totalCents)}</p>
               </div>
-              <button
-                type="button"
-                className="btn btn-gold"
-                disabled={!canAdd}
-                onClick={handleConfirmAdd}
-              >
-                Ajouter au panier
-              </button>
+              <div className="flex items-center gap-4">
+                <button type="button" className="text-link" onClick={onClose}>
+                  Annuler
+                </button>
+                <button
+                  type="button"
+                  className="btn btn-gold"
+                  disabled={!canAdd}
+                  onClick={handleConfirmAdd}
+                >
+                  Ajouter au panier
+                </button>
+              </div>
             </div>
           </>
         ) : (
@@ -422,13 +465,21 @@ function PairingOrderModal({
                   Confirmer ma commande
                 </button>
               </div>
-              <Link
-                href="/menu"
-                className="mt-4 text-xs font-medium text-muted underline hover:text-chocolate"
-                onClick={onClose}
-              >
-                Voir toute la carte
-              </Link>
+              <div className="mt-5 flex flex-wrap items-center justify-center gap-x-6 gap-y-2">
+                <button
+                  type="button"
+                  className="text-link"
+                  onClick={() => {
+                    if (addedSummary) cart.undoAdd(addedSummary.lineKeys);
+                    onClose();
+                  }}
+                >
+                  × Annuler cet ajout
+                </button>
+                <Link href="/menu" className="text-link" onClick={onClose}>
+                  Voir toute la carte
+                </Link>
+              </div>
             </div>
           </div>
         )}
