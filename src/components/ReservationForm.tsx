@@ -22,7 +22,7 @@ export function ReservationForm() {
         <input className="input" name="phone" required />
       </label>
       <label>
-        <span className="label">E-mail</span>
+        <span className="label">E-mail (facultatif)</span>
         <input className="input" name="email" type="email" />
       </label>
       <label>

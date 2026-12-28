@@ -194,7 +194,7 @@ export function CheckoutForm({
         <input className="input" name="guestPhone" required />
       </label>
       <label>
-        <span className="label">E-mail</span>
+        <span className="label">E-mail (facultatif)</span>
         <input className="input" name="guestEmail" type="email" />
       </label>
       <label>

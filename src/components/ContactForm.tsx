@@ -54,10 +54,10 @@ export function ContactForm({
       <div className="grid gap-4 sm:grid-cols-2">
         <label>
           <span className="label">Téléphone / WhatsApp</span>
-          <input className="input" name="phone" type="tel" />
+          <input className="input" name="phone" type="tel" required />
         </label>
         <label>
-          <span className="label">E-mail</span>
+          <span className="label">E-mail (facultatif)</span>
           <input className="input" name="email" type="email" defaultValue={email} />
         </label>
       </div>
