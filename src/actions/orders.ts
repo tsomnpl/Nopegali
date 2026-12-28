@@ -7,6 +7,8 @@ import { getSession } from "@/lib/session";
 import { canManageOrders } from "@/lib/roles";
 import { getSettings } from "@/lib/settings";
 
+const CUSTOMER_CANCEL_ACTION = "ORDER_CANCELLED_BY_CUSTOMER";
+
 export type CartItemInput = {
   dishId: string;
   variantId?: string;
@@ -164,6 +166,57 @@ export async function placeOrderAction(input: {
   return { ok: true, orderId: order.id, number: order.number };
 }
 
+export async function cancelOrderAction(orderId: string) {
+  const order = await prisma.order.findUnique({ where: { id: orderId } });
+  if (!order) return { error: "Commande introuvable." };
+  if (order.userId) {
+    const session = await getSession();
+    if (session?.id !== order.userId) {
+      return { error: "Connectez-vous avec le compte qui a passé cette commande pour l'annuler." };
+    }
+  }
+
+  const cancelled = await prisma.$transaction(async (tx) => {
+    // La condition sur le statut évite d'annuler une commande que la cuisine vient d'accepter.
+    const { count } = await tx.order.updateMany({
+      where: { id: order.id, status: "PENDING", paymentStatus: "UNPAID" },
+      data: { status: "CANCELLED" },
+    });
+    if (!count) return false;
+    await tx.payment.updateMany({
+      where: { orderId: order.id, status: "PENDING" },
+      data: { status: "CANCELLED" },
+    });
+    await tx.auditLog.create({
+      data: {
+        userId: order.userId,
+        action: CUSTOMER_CANCEL_ACTION,
+        entity: "Order",
+        entityId: order.id,
+      },
+    });
+    await tx.notification.create({
+      data: {
+        audience: "STAFF",
+        title: `Commande annulée ${order.number}`,
+        body: `${order.guestName} a annulé sa commande.`,
+        href: "/admin/commandes",
+      },
+    });
+    return true;
+  });
+
+  revalidatePath(`/commande/${order.id}`);
+  if (!cancelled) {
+    return { error: "Cette commande est déjà prise en charge. Contactez le restaurant pour l'annuler." };
+  }
+  revalidatePath("/admin");
+  revalidatePath("/admin/commandes");
+  revalidatePath("/cuisine");
+  revalidatePath("/compte");
+  return { ok: true };
+}
+
 export async function updateOrderStatusAction(orderId: string, status: string) {
   const session = await getSession();
   if (!session || !canManageOrders(session.role)) {
@@ -179,6 +232,16 @@ export async function updateOrderStatusAction(orderId: string, status: string) {
     "CANCELLED",
   ];
   if (!allowed.includes(status)) return { error: "Statut invalide." };
+
+  // Un écran cuisine resté ouvert ne doit pas relancer une commande que le client a annulée.
+  const cancelledByCustomer = await prisma.auditLog.findFirst({
+    where: { entity: "Order", entityId: orderId, action: CUSTOMER_CANCEL_ACTION },
+  });
+  if (cancelledByCustomer) {
+    revalidatePath("/admin/commandes");
+    revalidatePath("/cuisine");
+    return { error: "Le client a annulé cette commande." };
+  }
 
   const order = await prisma.order.update({
     where: { id: orderId },

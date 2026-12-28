@@ -20,6 +20,8 @@ type CartContextValue = {
   add: (line: Omit<CartLine, "quantity">, quantity?: number) => void;
   addMany: (lines: Array<Omit<CartLine, "quantity"> & { quantity?: number }>) => void;
   setQty: (lineKey: string, quantity: number) => void;
+  remove: (lineKeys: string[]) => void;
+  undoAdd: (lineKeys: string[]) => void;
   clear: () => void;
   total: number;
   badgeCount: number;
@@ -32,6 +34,17 @@ type CartContextValue = {
 const CartContext = createContext<CartContextValue | null>(null);
 const KEY = "nopegali_cart";
 const TABLE_KEY = "nopegali_table";
+/** placeOrderAction plafonne chaque ligne à 20 : le panier applique la même limite pour que le total reste exact. */
+export const MAX_LINE_QTY = 20;
+
+function removeLines(items: CartLine[], lineKeys: string[]) {
+  const kept = items.filter((item) => !lineKeys.includes(cartLineKey(item)));
+  return kept.map((item) => {
+    const isPaired = item.groupId && kept.some((other) => other !== item && other.groupId === item.groupId);
+    // La cuisine lit cette note : elle ne doit pas citer un plat retiré.
+    return item.groupId && !isPaired ? { ...item, notes: undefined } : item;
+  });
+}
 
 function countCartSelections(items: CartLine[]) {
   const grouped = new Map<string, number>();
@@ -84,7 +97,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
           const existing = current.find((item) => cartLineKey(item) === key);
           if (existing) {
             return current.map((item) =>
-              cartLineKey(item) === key ? { ...item, quantity: item.quantity + quantity } : item,
+              cartLineKey(item) === key ? { ...item, quantity: Math.min(MAX_LINE_QTY, item.quantity + quantity) } : item,
             );
           }
           return [...current, { ...line, quantity }];
@@ -100,7 +113,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
             const key = cartLineKey(line);
             const idx = next.findIndex((item) => cartLineKey(item) === key);
             if (idx >= 0) {
-              next[idx] = { ...next[idx], quantity: next[idx].quantity + quantity };
+              next[idx] = { ...next[idx], quantity: Math.min(MAX_LINE_QTY, next[idx].quantity + quantity) };
             } else {
               next.push(line);
             }
@@ -112,9 +125,22 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
       setQty: (lineKey, quantity) => {
         setItems((current) =>
           quantity <= 0
-            ? current.filter((item) => cartLineKey(item) !== lineKey)
-            : current.map((item) => (cartLineKey(item) === lineKey ? { ...item, quantity } : item)),
+            ? removeLines(current, [lineKey])
+            : current.map((item) =>
+                cartLineKey(item) === lineKey ? { ...item, quantity: Math.min(MAX_LINE_QTY, quantity) } : item,
+              ),
         );
+      },
+      remove: (lineKeys) => setItems((current) => removeLines(current, lineKeys)),
+      undoAdd: (lineKeys) => {
+        setItems((current) => {
+          const emptied = current
+            .filter((item) => lineKeys.includes(cartLineKey(item)) && item.quantity <= 1)
+            .map(cartLineKey);
+          return removeLines(current, emptied).map((item) =>
+            lineKeys.includes(cartLineKey(item)) ? { ...item, quantity: item.quantity - 1 } : item,
+          );
+        });
       },
       clear: () => setItems([]),
       setTableToken: (token) => {

@@ -5,9 +5,18 @@ import Link from "next/link";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { placeOrderAction } from "@/actions/orders";
-import { useCart } from "./CartProvider";
+import { MAX_LINE_QTY, useCart, type CartLine } from "./CartProvider";
 import { formatFcfa } from "@/lib/format";
-import { cartLineKey } from "@/lib/menu";
+import { cartLineKey, resolveDishPhoto } from "@/lib/menu";
+
+function groupCartLines(items: CartLine[]) {
+  const groups = new Map<string, CartLine[]>();
+  for (const item of items) {
+    const id = item.groupId ?? cartLineKey(item);
+    groups.set(id, [...(groups.get(id) ?? []), item]);
+  }
+  return [...groups.values()];
+}
 
 export function CheckoutForm({
   dineInEnabled,
@@ -22,6 +31,7 @@ export function CheckoutForm({
   const router = useRouter();
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
+  const [confirmClear, setConfirmClear] = useState(false);
 
   async function onSubmit(formData: FormData) {
     setPending(true);
@@ -70,36 +80,96 @@ export function CheckoutForm({
 
   return (
     <form action={onSubmit} className="grid gap-4">
-      <div className="grid divide-y divide-line">
-        {cart.items.map((item) => (
-          <div key={cartLineKey(item)} className="flex items-center justify-between gap-3 py-3.5">
-            <div className="flex min-w-0 items-center gap-3">
-              {item.photoUrl ? (
-                <Image
-                  src={item.photoUrl}
-                  alt={item.name}
-                  width={56}
-                  height={56}
-                  unoptimized
-                  className="h-14 w-14 shrink-0 rounded-full object-contain"
-                />
+      <div className="flex min-h-10 flex-wrap items-center justify-end gap-3">
+        {confirmClear ? (
+          <>
+            <span className="mr-auto text-sm text-chocolate">Vider tout le panier ?</span>
+            <button type="button" className="text-link" onClick={() => setConfirmClear(false)}>
+              Non, garder
+            </button>
+            <button type="button" className="btn btn-sm" onClick={cart.clear}>
+              Oui, vider
+            </button>
+          </>
+        ) : (
+          <button type="button" className="text-link" onClick={() => setConfirmClear(true)}>
+            × Vider le panier
+          </button>
+        )}
+      </div>
+
+      <div className="grid gap-3">
+        {groupCartLines(cart.items).map((lines) => {
+          const paired = lines.length > 1;
+          return (
+            <div key={cartLineKey(lines[0])} className="cart-group">
+              {paired ? (
+                <div className="cart-group__head">
+                  <span>Assiette composée</span>
+                  <button
+                    type="button"
+                    className="text-link"
+                    onClick={() => cart.remove(lines.map(cartLineKey))}
+                  >
+                    × Annuler l&apos;assiette
+                  </button>
+                </div>
               ) : null}
-              <div className="min-w-0">
-                <p className="font-medium text-chocolate">{item.name}</p>
-                <p className="text-sm text-muted">{formatFcfa(item.priceCents)}</p>
-                {item.notes ? <p className="text-xs text-brown">{item.notes}</p> : null}
-              </div>
+              {lines.map((item) => {
+                const key = cartLineKey(item);
+                const photo = resolveDishPhoto(item);
+                return (
+                  <div key={key} className="cart-line">
+                    {photo ? (
+                      <Image
+                        src={photo}
+                        alt=""
+                        width={56}
+                        height={56}
+                        unoptimized
+                        className="h-14 w-14 shrink-0 rounded-full object-contain"
+                      />
+                    ) : null}
+                    <div className="min-w-0 flex-1">
+                      <p className="font-medium text-chocolate">{item.name}</p>
+                      {item.notes ? <p className="text-xs text-brown">{item.notes}</p> : null}
+                      <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-2">
+                        <div className="qty-stepper" role="group" aria-label={`Quantité pour ${item.name}`}>
+                          <button
+                            type="button"
+                            aria-label={`Diminuer ${item.name}`}
+                            disabled={item.quantity <= 1}
+                            onClick={() => cart.setQty(key, item.quantity - 1)}
+                          >
+                            −
+                          </button>
+                          <span aria-live="polite">{item.quantity}</span>
+                          <button
+                            type="button"
+                            aria-label={`Augmenter ${item.name}`}
+                            disabled={item.quantity >= MAX_LINE_QTY}
+                            onClick={() => cart.setQty(key, item.quantity + 1)}
+                          >
+                            +
+                          </button>
+                        </div>
+                        <span className="text-sm text-muted">{formatFcfa(item.priceCents * item.quantity)}</span>
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      className="remove-btn"
+                      onClick={() => cart.remove([key])}
+                      aria-label={`Retirer ${item.name} du panier`}
+                    >
+                      ×
+                    </button>
+                  </div>
+                );
+              })}
             </div>
-            <input
-              className="input cart-qty"
-              type="number"
-              min={0}
-              aria-label={`Quantité pour ${item.name}`}
-              value={item.quantity}
-              onChange={(e) => cart.setQty(cartLineKey(item), Number(e.target.value))}
-            />
-          </div>
-        ))}
+          );
+        })}
       </div>
 
       <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line pt-4">
