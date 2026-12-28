@@ -19,7 +19,7 @@ export default function LoginPage() {
       <div className="container-page pb-16">
         {clerkEnabled ? (
           <div className="flex justify-center">
-            <SignIn routing="hash" signUpUrl="/inscription" fallbackRedirectUrl="/compte" />
+            <SignIn routing="hash" signUpUrl="/inscription" fallbackRedirectUrl="/espace" />
           </div>
         ) : (
           <LoginForm />

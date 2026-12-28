@@ -76,7 +76,8 @@ function PairingOrderModal({
   const [primaryVariantId, setPrimaryVariantId] = useState(
     () => initialVariantId || defaultVariantIdOf(primaryDish),
   );
-  const [wantPairing, setWantPairing] = useState<"yes" | "no" | null>(null);
+  const canPair = complementaryDishes.length > 0;
+  const [wantPairing, setWantPairing] = useState<"yes" | "no" | null>(canPair ? null : "no");
   const [selectedPairId, setSelectedPairId] = useState<string>("");
   const [pairVariantId, setPairVariantId] = useState<string>("");
   const [step, setStep] = useState<"compose" | "added">("compose");
@@ -179,7 +180,7 @@ function PairingOrderModal({
         slug: primaryDish.slug,
         name: primaryDisplayName,
         priceCents: primaryPrice,
-        notes: isPrimaryAccompagnement ? "Accompagnement seul" : "Sauce / plat seul",
+        notes: canPair ? (isPrimaryAccompagnement ? "Accompagnement seul" : "Sauce / plat seul") : undefined,
         photoUrl: primaryPhoto,
       };
       cart.add(line);
@@ -231,7 +232,7 @@ function PairingOrderModal({
               {allowPrimaryTariffChange && primaryVariants.length > 1 ? (
                 <div className="mb-6">
                   <p className="text-xs font-semibold uppercase tracking-[0.14em] text-muted">
-                    1. Choisissez le tarif de {primaryDish.name}
+                    Choisissez le tarif de {primaryDish.name}
                   </p>
                   <div className="mt-2.5 flex flex-wrap gap-2">
                     {primaryVariants.map((variant) => (
@@ -255,6 +256,7 @@ function PairingOrderModal({
                 </div>
               )}
 
+              {canPair ? (
               <div>
                 <p className="font-serif text-2xl text-chocolate">
                   {isPrimaryAccompagnement
@@ -281,7 +283,7 @@ function PairingOrderModal({
                     </span>
                     <span className="choice-card__sub">
                       {isPrimaryAccompagnement
-                        ? "Voir nos 9 sauces et plats"
+                        ? `Voir nos ${complementaryDishes.length} sauces et plats`
                         : "La pâte, Riz ou Foufou"}
                     </span>
                   </button>
@@ -302,6 +304,7 @@ function PairingOrderModal({
                   </button>
                 </div>
               </div>
+              ) : null}
 
               {wantPairing === "yes" ? (
                 <div ref={pairingPickerRef} className="mt-6 scroll-mt-4">
@@ -543,7 +546,7 @@ export function DishDetailHero({
               className="btn btn-gold"
               onClick={() => setModalOpen(true)}
             >
-              {isAccompagnement ? "Commander avec ou sans sauce" : "Commander ce plat"}
+              {isAccompagnement ? "Commander avec ou sans sauce" : complementaryDishes.length ? "Commander ce plat" : "Commander"}
             </button>
             <Link href="/reservation" className="btn btn-outline-dark">
               Réserver une table

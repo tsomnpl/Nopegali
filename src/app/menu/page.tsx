@@ -6,6 +6,7 @@ import { PublicShell } from "@/components/PublicShell";
 import { prisma } from "@/lib/db";
 import {
   formatPublishedPrices,
+  pairingCategory,
   PORTION_NOTE,
   publicDishWhere,
   resolveDishPhoto,
@@ -75,13 +76,6 @@ export default async function MenuPage({
     }),
   ]);
 
-  const allSides = allPublishedDishes
-    .filter((entry) => entry.category.slug === "accompagnements")
-    .map(toOrderable);
-  const allSauces = allPublishedDishes
-    .filter((entry) => entry.category.slug !== "accompagnements")
-    .map(toOrderable);
-
   return (
     <PublicShell>
       <PageHero kicker="Menu numérique" title="La carte" lede={PORTION_NOTE} />
@@ -90,7 +84,9 @@ export default async function MenuPage({
           <input className="input" name="q" placeholder="Rechercher un plat" defaultValue={params.q} />
           <select className="select" name="categorie" defaultValue={params.categorie ?? ""}>
             <option value="">Toutes les catégories</option>
-            {categories.map((category) => (
+            {categories
+              .filter((category) => allPublishedDishes.some((dish) => dish.categoryId === category.id))
+              .map((category) => (
               <option key={category.id} value={category.slug}>
                 {category.name}
               </option>
@@ -112,15 +108,20 @@ export default async function MenuPage({
               const group = dishes.filter((dish) => dish.categoryId === category.id);
               if (!group.length) return null;
               const isSidesCategory = category.slug === "accompagnements";
+              const complementaryDishes = allPublishedDishes
+                .filter((entry) => entry.category.slug === pairingCategory(category.slug))
+                .map(toOrderable);
               return (
                 <section key={category.id}>
                   <div className="bowl-section-head">
                     <h2 className="font-serif text-4xl text-chocolate">{category.name}</h2>
-                    <span className="text-xs text-muted">
-                      {isSidesCategory
-                        ? "À associer librement avec la sauce de votre choix"
-                        : "À déguster seul ou avec La pâte, le Riz ou le Foufou"}
-                    </span>
+                    {pairingCategory(category.slug) ? (
+                      <span className="text-xs text-muted">
+                        {isSidesCategory
+                          ? "À associer librement avec la sauce de votre choix"
+                          : "À déguster seul ou avec La pâte, le Riz ou le Foufou"}
+                      </span>
+                    ) : null}
                   </div>
 
                   <div className={`bowl-grid mt-8 ${isSidesCategory ? "bowl-grid--sides" : ""}`}>
@@ -130,8 +131,8 @@ export default async function MenuPage({
                       return (
                         <article key={dish.id} className="bowl-card bowl-card--menu">
                           <Link href={`/menu/${dish.slug}`} className="bowl-card__link">
-                            <div className="bowl-card__media">
-                              {photo ? (
+                            {photo ? (
+                              <div className="bowl-card__media">
                                 <Image
                                   src={photo}
                                   alt={dish.name}
@@ -140,15 +141,15 @@ export default async function MenuPage({
                                   unoptimized
                                   className="bowl-card__img"
                                 />
-                              ) : null}
-                            </div>
+                              </div>
+                            ) : null}
                             <strong className="bowl-card__name">{dish.name}</strong>
                             <span className="bowl-card__price">{formatPublishedPrices(dish)}</span>
                           </Link>
                           <div className="mt-3">
                             <QuickOrderButton
                               dish={orderable}
-                              complementaryDishes={isSidesCategory ? allSauces : allSides}
+                              complementaryDishes={complementaryDishes}
                             />
                           </div>
                         </article>

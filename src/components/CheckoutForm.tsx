@@ -22,15 +22,20 @@ export function CheckoutForm({
   dineInEnabled,
   pickupEnabled,
   deliveryEnabled,
+  tables,
 }: {
   dineInEnabled: boolean;
   pickupEnabled: boolean;
   deliveryEnabled: boolean;
+  tables: number[];
 }) {
   const cart = useCart();
   const router = useRouter();
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
+  const [fulfillment, setFulfillment] = useState(dineInEnabled ? "DINE_IN" : "PICKUP");
+  const [chosenTable, setChosenTable] = useState<number | null>(null);
+  const selectedTable = chosenTable ?? cart.tableNumber ?? null;
   const [confirmClear, setConfirmClear] = useState(false);
 
   async function onSubmit(formData: FormData) {
@@ -46,10 +51,11 @@ export function CheckoutForm({
       guestName: String(formData.get("guestName") ?? ""),
       guestPhone: String(formData.get("guestPhone") ?? ""),
       guestEmail: String(formData.get("guestEmail") ?? ""),
-      fulfillment: String(formData.get("fulfillment") ?? "DINE_IN"),
+      fulfillment,
       paymentMethod: String(formData.get("paymentMethod") ?? "PAY_AT_RESTAURANT"),
       notes: String(formData.get("notes") ?? ""),
-      tableToken: cart.tableToken,
+      tableNumber: selectedTable ?? undefined,
+      tableToken: selectedTable === cart.tableNumber ? cart.tableToken : undefined,
       promoCode: String(formData.get("promoCode") ?? ""),
     });
     setPending(false);
@@ -179,8 +185,6 @@ export function CheckoutForm({
         </Link>
       </div>
 
-      {cart.tableToken ? <p className="text-sm text-muted">Commande liée à une table via QR Code.</p> : null}
-
       <label>
         <span className="label">Nom</span>
         <input className="input" name="guestName" required />
@@ -195,13 +199,39 @@ export function CheckoutForm({
       </label>
       <label>
         <span className="label">Mode de réception</span>
-        <select className="select" name="fulfillment" defaultValue={dineInEnabled ? "DINE_IN" : "PICKUP"}>
+        <select
+          className="select"
+          name="fulfillment"
+          value={fulfillment}
+          onChange={(event) => setFulfillment(event.target.value)}
+        >
           {dineInEnabled ? <option value="DINE_IN">Sur place</option> : null}
           {pickupEnabled ? <option value="PICKUP">Retrait au restaurant</option> : null}
           {deliveryEnabled ? <option value="DELIVERY">Livraison</option> : null}
           <option value="PREORDER">Précommande</option>
         </select>
       </label>
+      {fulfillment === "DINE_IN" ? (
+        <fieldset>
+          <legend className="label">Choisissez votre table</legend>
+          <div className="table-picker">
+            {tables.map((number) => (
+              <label key={number} className="table-picker__item">
+                <input
+                  type="radio"
+                  name="tableNumber"
+                  value={number}
+                  required
+                  checked={selectedTable === number}
+                  onChange={() => setChosenTable(number)}
+                  aria-label={`Table ${number}`}
+                />
+                <span aria-hidden="true">{number}</span>
+              </label>
+            ))}
+          </div>
+        </fieldset>
+      ) : null}
       <label>
         <span className="label">Moyen de paiement</span>
         <select className="select" name="paymentMethod" defaultValue="PAY_AT_RESTAURANT">

@@ -1,8 +1,10 @@
 import { StaffShell } from "@/components/StaffShell";
 import { adjustStockAction } from "@/actions/admin";
 import { prisma } from "@/lib/db";
+import { requireStaffPage } from "@/lib/session";
 
 export default async function AdminStockPage() {
+  await requireStaffPage("/admin/stocks");
   const items = await prisma.inventoryItem.findMany({ orderBy: { name: "asc" } });
   return (
     <StaffShell>

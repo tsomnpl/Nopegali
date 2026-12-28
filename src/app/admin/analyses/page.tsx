@@ -1,8 +1,10 @@
 import { StaffShell } from "@/components/StaffShell";
 import { prisma } from "@/lib/db";
 import { formatFcfa } from "@/lib/format";
+import { requireStaffPage } from "@/lib/session";
 
 export default async function AdminAnalyticsPage() {
+  await requireStaffPage("/admin/analyses");
   const orders = await prisma.order.findMany();
   const paid = orders.filter((o) => o.paymentStatus === "PAID");
   const revenue = paid.reduce((sum, o) => sum + o.totalCents, 0);

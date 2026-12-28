@@ -269,6 +269,8 @@ model OrderItem {
   unitPriceCents Int
   extrasJson     String  @default("[]")
   notes          String?
+  /// Renseigné par le comptoir quand une boisson est prête. Les plats suivent Order.status.
+  readyAt        DateTime?
 }
 
 model Payment {

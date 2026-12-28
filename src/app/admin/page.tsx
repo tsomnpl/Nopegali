@@ -1,8 +1,13 @@
+import Link from "next/link";
+import { AutoRefresh } from "@/components/AutoRefresh";
 import { StaffShell } from "@/components/StaffShell";
+import { recentActivity } from "@/lib/activity";
 import { prisma } from "@/lib/db";
 import { formatFcfa } from "@/lib/format";
+import { requireStaffPage } from "@/lib/session";
 
 export default async function AdminDashboardPage() {
+  await requireStaffPage("/admin");
   const start = new Date();
   start.setHours(0, 0, 0, 0);
   const [ordersToday, reservationsToday, openOrders, paid] = await Promise.all([
@@ -22,8 +27,12 @@ export default async function AdminDashboardPage() {
     take: 5,
   });
 
+  const activity = await recentActivity();
+  const time = new Intl.DateTimeFormat("fr-FR", { dateStyle: "short", timeStyle: "short", timeZone: "Africa/Lome" });
+
   return (
     <StaffShell>
+      <AutoRefresh />
       <p className="kicker">Pilotage</p>
       <h1 className="font-serif mt-2 text-4xl">Tableau de bord</h1>
       <div className="mt-8 grid gap-4 md:grid-cols-4">
@@ -44,6 +53,20 @@ export default async function AdminDashboardPage() {
           <p className="font-serif text-3xl">{formatFcfa(paid._sum.totalCents ?? 0)}</p>
         </div>
       </div>
+      <section className="mt-10">
+        <h2 className="font-serif text-3xl">Activité récente</h2>
+        <ul className="card mt-4 grid gap-3">
+          {activity.length === 0 ? <li>Aucune activité pour le moment.</li> : null}
+          {activity.map((entry) => (
+            <li key={entry.id} className="flex flex-wrap justify-between gap-x-4 text-sm">
+              <span className="min-w-0 break-words">
+                <strong>{entry.href ? <Link href={entry.href}>{entry.title}</Link> : entry.title}</strong> · {entry.detail}
+              </span>
+              <span className="text-muted">{time.format(entry.at)}</span>
+            </li>
+          ))}
+        </ul>
+      </section>
       <section className="mt-10">
         <h2 className="font-serif text-3xl">Plats les plus commandés</h2>
         <div className="mt-4 grid gap-2">

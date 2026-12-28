@@ -6,6 +6,7 @@ import {
   PUBLISHED_CATEGORIES,
   PUBLISHED_DISHES,
   SHARING_IMAGE_PATH,
+  TABLE_COUNT,
   fcfaToCents,
   tariffName,
 } from "./published-menu";
@@ -255,13 +256,13 @@ async function main() {
     });
   }
 
-  for (let i = 1; i <= 8; i += 1) {
+  for (let i = 1; i <= TABLE_COUNT; i += 1) {
     await prisma.diningTable.create({
       data: {
         number: i,
-        label: i <= 6 ? `Table ${i}` : `VIP ${i - 6}`,
-        capacity: i <= 4 ? 4 : 6,
-        zone: i <= 6 ? "CLASSIC" : "VIP",
+        label: `Table ${i}`,
+        capacity: [5, 6, 7, 8].includes(i) ? 6 : 4,
+        zone: i === 7 || i === 8 ? "VIP" : "CLASSIC",
         qrToken: token(),
       },
     });

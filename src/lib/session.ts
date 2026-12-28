@@ -1,12 +1,13 @@
 import { SignJWT, jwtVerify } from "jose";
 import { cookies } from "next/headers";
+import { redirect } from "next/navigation";
 import { auth, currentUser } from "@clerk/nextjs/server";
 import bcrypt from "bcryptjs";
 import { randomBytes } from "crypto";
 import { prisma } from "./db";
 import { isAllowlistedAdmin } from "./admin-emails";
 import { isClerkConfigured } from "./clerk";
-import type { Role } from "./roles";
+import { canOpenStaffPage, isStaff, staffHome, type Role } from "./roles";
 
 const COOKIE = "nopegali_session";
 
@@ -76,8 +77,10 @@ async function getClerkSession(): Promise<SessionUser | null> {
     if (!userId) return null;
 
     const clerkUser = await currentUser();
-    const email = clerkUser?.primaryEmailAddress?.emailAddress?.trim().toLowerCase();
-    if (!email) return null;
+    const primaryEmail = clerkUser?.primaryEmailAddress;
+    // Les rôles sont attribués par e-mail : une adresse non vérifiée ne doit jamais en recevoir un.
+    if (primaryEmail?.verification?.status !== "verified") return null;
+    const email = primaryEmail.emailAddress.trim().toLowerCase();
 
     const name =
       [clerkUser?.firstName, clerkUser?.lastName].filter(Boolean).join(" ").trim() ||
@@ -91,7 +94,7 @@ async function getClerkSession(): Promise<SessionUser | null> {
 
     const nextRole = allowlisted
       ? "ADMIN"
-      : existing?.clerkUserId && existing.role === "ADMIN"
+      : existing?.role === "ADMIN"
         ? "CUSTOMER"
         : (existing?.role ?? "CUSTOMER");
 
@@ -134,9 +137,15 @@ async function getClerkSession(): Promise<SessionUser | null> {
 }
 
 export async function getSession(): Promise<SessionUser | null> {
-  const clerkSession = await getClerkSession();
-  if (clerkSession) return clerkSession;
-  return getCookieSession();
+  // Les comptes à mot de passe (dont les comptes de démonstration) ne servent que sans Clerk.
+  return isClerkConfigured() ? getClerkSession() : getCookieSession();
+}
+
+export async function requireStaffPage(href: string) {
+  const session = await getSession();
+  if (!session || !isStaff(session.role)) redirect("/equipe/connexion");
+  if (!canOpenStaffPage(session.role, href)) redirect(staffHome(session.role));
+  return session;
 }
 
 export async function requireUser() {

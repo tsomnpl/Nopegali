@@ -4,9 +4,13 @@ import bcrypt from "bcryptjs";
 import { redirect } from "next/navigation";
 import { prisma } from "@/lib/db";
 import { createSession, clearSession } from "@/lib/session";
-import { isStaff, type Role } from "@/lib/roles";
+import { isClerkConfigured } from "@/lib/clerk";
+import { isStaff, staffHome, type Role } from "@/lib/roles";
+
+const USE_CLERK = { error: "Utilisez la page de connexion du site." };
 
 export async function loginAction(formData: FormData) {
+  if (isClerkConfigured()) return USE_CLERK;
   const email = String(formData.get("email") ?? "")
     .trim()
     .toLowerCase();
@@ -46,13 +50,12 @@ export async function loginAction(formData: FormData) {
   });
 
   if (next.startsWith("/")) redirect(next);
-  if (user.role === "COOK") redirect("/cuisine");
-  if (["FLOOR", "WAITER", "CASHIER"].includes(user.role)) redirect("/salle");
-  if (isStaff(user.role)) redirect("/admin");
+  if (isStaff(user.role)) redirect(staffHome(user.role));
   redirect("/compte");
 }
 
 export async function registerAction(formData: FormData) {
+  if (isClerkConfigured()) return USE_CLERK;
   const name = String(formData.get("name") ?? "").trim();
   const email = String(formData.get("email") ?? "")
     .trim()

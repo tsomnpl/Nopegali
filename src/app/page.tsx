@@ -3,6 +3,7 @@ import Link from "next/link";
 import { PublicShell } from "@/components/PublicShell";
 import { prisma } from "@/lib/db";
 import {
+  DRINKS_CATEGORY,
   formatPublishedPrices,
   HERO_IMAGE,
   PORTION_NOTE,
@@ -29,7 +30,8 @@ export default async function HomePage() {
   const maps = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(settings.mapQuery)}`;
   const mapEmbed = `https://maps.google.com/maps?q=${encodeURIComponent(settings.mapQuery)}&t=&z=15&ie=UTF8&iwloc=&output=embed`;
   const sides = dishes.filter((dish) => dish.category.slug === "accompagnements");
-  const plates = dishes.filter((dish) => dish.category.slug !== "accompagnements");
+  const drinks = dishes.filter((dish) => dish.category.slug === DRINKS_CATEGORY);
+  const plates = dishes.filter((dish) => !sides.includes(dish) && !drinks.includes(dish));
 
   return (
     <PublicShell>
@@ -214,6 +216,32 @@ export default async function HomePage() {
               })}
             </div>
           </div>
+
+          {drinks.length ? (
+            <div className="mt-16 border-t border-line pt-14">
+              <p className="kicker">Boissons</p>
+              <div className="bowl-grid mt-8">
+                {drinks.map((dish) => (
+                  <Link key={dish.id} href={`/menu/${dish.slug}`} className="bowl-card">
+                    {dish.photoUrl ? (
+                      <div className="bowl-card__media">
+                        <Image
+                          src={dish.photoUrl}
+                          alt={dish.name}
+                          width={512}
+                          height={512}
+                          unoptimized
+                          className="bowl-card__img"
+                        />
+                      </div>
+                    ) : null}
+                    <strong className="bowl-card__name">{dish.name}</strong>
+                    <span className="bowl-card__price">{formatPublishedPrices(dish)}</span>
+                  </Link>
+                ))}
+              </div>
+            </div>
+          ) : null}
 
           <div className="mt-16 text-center">
             <Link href="/menu" className="btn btn-outline-dark">

@@ -13,7 +13,13 @@ npm run dev
 
 Ouvrir [http://localhost:3000](http://localhost:3000).
 
-## Comptes de démonstration
+## Accès de l'équipe
+
+L'administrateur (adresses de `ADMIN_EMAILS`) attribue un rôle à chaque adresse e-mail depuis `/admin/equipe`. À la connexion, `/espace` ouvre l'espace correspondant : `/cuisine`, `/boissons`, `/salle` ou `/admin`.
+
+## Comptes de démonstration (développement local)
+
+Ces comptes ne fonctionnent que lorsque Clerk n'est pas configuré. Ils sont refusés sur le site en ligne.
 
 Mot de passe commun : `Demo-Nopegali-2026!`
 

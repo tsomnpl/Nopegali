@@ -1,8 +1,10 @@
 import { StaffShell } from "@/components/StaffShell";
 import { saveGalleryItemAction, savePageAction } from "@/actions/admin";
 import { prisma } from "@/lib/db";
+import { requireStaffPage } from "@/lib/session";
 
 export default async function AdminContentPage() {
+  await requireStaffPage("/admin/contenus");
   const [pages, messages, quotes, gallery] = await Promise.all([
     prisma.pageContent.findMany(),
     prisma.contactMessage.findMany({ orderBy: { createdAt: "desc" }, take: 10 }),

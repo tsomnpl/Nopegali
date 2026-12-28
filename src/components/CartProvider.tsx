@@ -27,13 +27,15 @@ type CartContextValue = {
   badgeCount: number;
   lastAddedAt: number;
   tableToken?: string;
-  setTableToken: (token?: string) => void;
+  tableNumber?: number;
+  setTable: (token: string, number: number) => void;
   ready: boolean;
 };
 
 const CartContext = createContext<CartContextValue | null>(null);
 const KEY = "nopegali_cart";
 const TABLE_KEY = "nopegali_table";
+const TABLE_NUMBER_KEY = "nopegali_table_number";
 /** placeOrderAction plafonne chaque ligne à 20 : le panier applique la même limite pour que le total reste exact. */
 export const MAX_LINE_QTY = 20;
 
@@ -64,18 +66,23 @@ function countCartSelections(items: CartLine[]) {
 
 export function CartProvider({ children }: { children: React.ReactNode }) {
   const [items, setItems] = useState<CartLine[]>([]);
-  const [tableToken, setTableTokenState] = useState<string | undefined>();
+  const [tableToken, setTableToken] = useState<string | undefined>();
+  const [tableNumber, setTableNumber] = useState<number | undefined>();
   const [ready, setReady] = useState(false);
   const [lastAddedAt, setLastAddedAt] = useState(0);
 
   useEffect(() => {
     try {
       const raw = localStorage.getItem(KEY);
-      const table = localStorage.getItem(TABLE_KEY) ?? undefined;
+      const table = localStorage.getItem(TABLE_KEY);
+      const number = Number(localStorage.getItem(TABLE_NUMBER_KEY));
       // Hydration from localStorage must happen after mount.
       // eslint-disable-next-line react-hooks/set-state-in-effect -- cart persistence is browser-only
       if (raw) setItems(JSON.parse(raw) as CartLine[]);
-      setTableTokenState(table);
+      if (table && number) {
+        setTableToken(table);
+        setTableNumber(number);
+      }
     } catch {
       // Ignore invalid localStorage payload.
     }
@@ -91,6 +98,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     () => ({
       items,
       tableToken,
+      tableNumber,
       add: (line, quantity = 1) => {
         setItems((current) => {
           const key = cartLineKey(line);
@@ -143,17 +151,18 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
         });
       },
       clear: () => setItems([]),
-      setTableToken: (token) => {
-        setTableTokenState(token);
-        if (token) localStorage.setItem(TABLE_KEY, token);
-        else localStorage.removeItem(TABLE_KEY);
+      setTable: (token, number) => {
+        setTableToken(token);
+        setTableNumber(number);
+        localStorage.setItem(TABLE_KEY, token);
+        localStorage.setItem(TABLE_NUMBER_KEY, String(number));
       },
       total: items.reduce((sum, item) => sum + item.priceCents * item.quantity, 0),
       badgeCount: countCartSelections(items),
       lastAddedAt,
       ready,
     }),
-    [items, tableToken, lastAddedAt, ready],
+    [items, tableToken, tableNumber, lastAddedAt, ready],
   );
 
   return <CartContext.Provider value={value}>{children}</CartContext.Provider>;

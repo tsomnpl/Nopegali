@@ -1,7 +1,9 @@
 import { StaffShell } from "@/components/StaffShell";
 import { prisma } from "@/lib/db";
+import { requireStaffPage } from "@/lib/session";
 
 export default async function AdminClientsPage() {
+  await requireStaffPage("/admin/clients");
   const clients = await prisma.user.findMany({
     where: { role: "CUSTOMER" },
     include: { loyalty: true, orders: true },

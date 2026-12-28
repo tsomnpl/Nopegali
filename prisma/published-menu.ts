@@ -8,6 +8,8 @@ export const PUBLISHED_MENU_NOTE =
 export const HERO_IMAGE_PATH = "/photos/hero-nopegali.jpg";
 export const SHARING_IMAGE_PATH = "/photos/partage-nopegali.jpg";
 
+export const TABLE_COUNT = 10;
+
 export type PublishedDish = {
   slug: string;
   name: string;
@@ -20,6 +22,7 @@ export type PublishedDish = {
 export const PUBLISHED_CATEGORIES = [
   { slug: "accompagnements", name: "Accompagnements", sortOrder: 1 },
   { slug: "sauces-et-plats", name: "Sauces et plats", sortOrder: 2 },
+  { slug: "boissons", name: "Boissons", sortOrder: 3 },
 ] as const;
 
 export const PUBLISHED_DISHES: PublishedDish[] = [

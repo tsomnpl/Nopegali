@@ -8,6 +8,7 @@ import { formatFcfa, parseJson } from "@/lib/format";
 import {
   formatPublishedPrices,
   lowestPublishedPrice,
+  pairingCategory,
   PORTION_NOTE,
   publicDishWhere,
   resolveDishPhoto,
@@ -58,11 +59,7 @@ export default async function DishPage({ params }: { params: Promise<{ slug: str
   const isAccompagnement = dish.category.slug === "accompagnements";
 
   const complementaryDishes = allDishes
-    .filter((entry) =>
-      isAccompagnement
-        ? entry.category.slug !== "accompagnements"
-        : entry.category.slug === "accompagnements",
-    )
+    .filter((entry) => entry.category.slug === pairingCategory(dish.category.slug))
     .map(toOrderable);
 
   // "Vous aimerez aussi." — priorise d'autres plats de la même catégorie puis complète avec d'autres classiques
@@ -134,14 +131,16 @@ export default async function DishPage({ params }: { params: Promise<{ slug: str
                 <span className="dish-spec-row__key">Tarifs publiés</span>
                 <span className="dish-spec-row__val">{formatPublishedPrices(dish)}</span>
               </div>
-              <div className="dish-spec-row">
-                <span className="dish-spec-row__key">Accompagnement / Sauce</span>
-                <span className="dish-spec-row__val">
-                  {isAccompagnement
-                    ? "Peut être commandé seul ou associé à l'une de nos 9 sauces et plats."
-                    : "Peut être commandé seul ou associé à La pâte, au Riz ou au Foufou."}
-                </span>
-              </div>
+              {complementaryDishes.length ? (
+                <div className="dish-spec-row">
+                  <span className="dish-spec-row__key">Accompagnement / Sauce</span>
+                  <span className="dish-spec-row__val">
+                    {isAccompagnement
+                      ? "Peut être commandé seul ou associé à l'une de nos sauces et plats."
+                      : "Peut être commandé seul ou associé à La pâte, au Riz ou au Foufou."}
+                  </span>
+                </div>
+              ) : null}
               <div className="dish-spec-row">
                 <span className="dish-spec-row__key">Composition</span>
                 <span className="dish-spec-row__val">
