@@ -2,7 +2,14 @@ import Image from "next/image";
 import Link from "next/link";
 import { PublicShell } from "@/components/PublicShell";
 import { prisma } from "@/lib/db";
-import { formatPublishedPrices, HERO_IMAGE, PORTION_NOTE, publicDishWhere } from "@/lib/menu";
+import {
+  formatPublishedPrices,
+  HERO_IMAGE,
+  PORTION_NOTE,
+  publicDishWhere,
+  resolveDishPhoto,
+  SHARING_IMAGE,
+} from "@/lib/menu";
 import { getSettings } from "@/lib/settings";
 
 export default async function HomePage() {
@@ -77,24 +84,24 @@ export default async function HomePage() {
         </div>
       </section>
 
-      {/* 2. Pure white editorial split with circular dish crop */}
-      <section className="bg-white section-pad-lg">
-        <div className="container-page home-split">
-          <div className="reveal">
+      {/* 2. Pure white editorial split with large overhead sharing-hands platter */}
+      <section className="bg-white section-pad-lg overflow-hidden">
+        <div className="container-wide home-share-split">
+          <div className="home-share-split__copy reveal">
             <h2 className="display text-5xl md:text-6xl">
               Une cuisine
               <br />
               qui se <span className="text-accent">partage.</span>
             </h2>
             <p className="font-serif mt-6 text-2xl leading-snug text-chocolate md:text-3xl">
-              Une table au cœur de Lomé.
+              Un grand plat au centre.
               <br />
-              Des classiques servis avec simplicité.
+              Chacun pioche. On prend le temps.
             </p>
             <p className="lede mt-5">
               Nopégali Boulevard vous accueille au {settings.address}
-              {settings.district ? `, ${settings.district}` : ""}. Consultez la carte publiée, réservez en salle
-              classique ou en salle VIP, sans créer de compte.
+              {settings.district ? `, ${settings.district}` : ""}. Choisissez votre accompagnement, associez votre sauce
+              et commandez ou réservez en salle classique ou VIP, sans créer de compte.
             </p>
             <div className="mt-8">
               <Link href="/histoire" className="btn btn-outline-dark">
@@ -103,16 +110,15 @@ export default async function HomePage() {
             </div>
           </div>
 
-          <div className="flex justify-center">
-            <div className="plate-medallion">
-              <Image
-                src={HERO_IMAGE}
-                alt="Plat fumant servi chez Nopégali Boulevard"
-                fill
-                sizes="(max-width: 768px) 310px, 470px"
-                className="plate-medallion__img"
-              />
-            </div>
+          <div className="home-share-split__media">
+            <Image
+              src={SHARING_IMAGE}
+              alt="Mains partageant un grand plat traditionnel chez Nopégali Boulevard"
+              width={1024}
+              height={1024}
+              unoptimized
+              className="home-share-split__img"
+            />
           </div>
         </div>
       </section>
@@ -122,20 +128,20 @@ export default async function HomePage() {
         <div className="container-page step-strip__grid">
           <div className="step-strip__item">
             <span className="step-strip__num">01</span>
-            <span>Consulter la carte et les tarifs publiés.</span>
+            <span>Choisir un accompagnement ou une sauce à la carte.</span>
           </div>
           <div className="step-strip__item">
             <span className="step-strip__num">02</span>
-            <span>Réserver une table ou commander sans compte.</span>
+            <span>Associer sa sauce et son accompagnement en un clic.</span>
           </div>
           <div className="step-strip__item">
             <span className="step-strip__num">03</span>
-            <span>Profiter en salle classique ou en salle VIP.</span>
+            <span>Confirmer au panier ou réserver en salle classique ou VIP.</span>
           </div>
         </div>
       </div>
 
-      {/* 3. Pure white menu showcase */}
+      {/* 3. Pure white overhead bowls menu showcase — Accompagnements separated from Sauces et plats */}
       <section className="bg-white section-pad-lg">
         <div className="container-page">
           <div className="home-menu-head">
@@ -143,41 +149,73 @@ export default async function HomePage() {
               Choisissez <span className="text-accent">vos plats.</span>
             </h2>
             <p className="max-w-xs text-sm leading-relaxed text-muted md:text-right">
-              Accompagnements, sauces et plats publiés à la carte.
-              <br />
-              Tarifs en FCFA, accessibles sans compte.
+              Cliquez sur un bol pour découvrir les tarifs et composer votre assiette avec ou sans accompagnement.
             </p>
           </div>
 
+          {/* Accompagnements */}
           <div className="mt-14">
-            <p className="kicker mb-5">Accompagnements</p>
-            <div className="home-menu-grid">
-              {sides.map((dish) => (
-                <Link key={dish.id} href={`/menu/${dish.slug}`} className="dish-tile">
-                  <span className="dish-tile__cat">Accompagnement</span>
-                  <strong className="dish-tile__name">{dish.name}</strong>
-                  <span className="dish-tile__rule" aria-hidden="true" />
-                  <span className="dish-tile__price">{formatPublishedPrices(dish)}</span>
-                </Link>
-              ))}
+            <div className="bowl-section-head">
+              <p className="kicker">Accompagnements</p>
+              <span className="text-xs text-muted">{sides.length} choix · dès 500 FCFA</span>
+            </div>
+            <div className="bowl-grid bowl-grid--sides mt-8">
+              {sides.map((dish) => {
+                const photo = resolveDishPhoto(dish);
+                return (
+                  <Link key={dish.id} href={`/menu/${dish.slug}`} className="bowl-card">
+                    <div className="bowl-card__media">
+                      {photo ? (
+                        <Image
+                          src={photo}
+                          alt={dish.name}
+                          width={512}
+                          height={512}
+                          unoptimized
+                          className="bowl-card__img"
+                        />
+                      ) : null}
+                    </div>
+                    <strong className="bowl-card__name">{dish.name}</strong>
+                    <span className="bowl-card__price">{formatPublishedPrices(dish)}</span>
+                  </Link>
+                );
+              })}
             </div>
           </div>
 
-          <div className="mt-12">
-            <p className="kicker mb-5">Sauces et plats</p>
-            <div className="home-menu-grid">
-              {plates.map((dish) => (
-                <Link key={dish.id} href={`/menu/${dish.slug}`} className="dish-tile">
-                  <span className="dish-tile__cat">Sauce &amp; plat</span>
-                  <strong className="dish-tile__name">{dish.name}</strong>
-                  <span className="dish-tile__rule" aria-hidden="true" />
-                  <span className="dish-tile__price">{formatPublishedPrices(dish)}</span>
-                </Link>
-              ))}
+          {/* Sauces et plats */}
+          <div className="mt-16 border-t border-line pt-14">
+            <div className="bowl-section-head">
+              <p className="kicker">Sauces et plats</p>
+              <span className="text-xs text-muted">{plates.length} spécialités publiées</span>
+            </div>
+            <div className="bowl-grid mt-8">
+              {plates.map((dish) => {
+                const photo = resolveDishPhoto(dish);
+                return (
+                  <Link key={dish.id} href={`/menu/${dish.slug}`} className="bowl-card">
+                    <div className="bowl-card__media">
+                      {photo ? (
+                        <Image
+                          src={photo}
+                          alt={dish.name}
+                          width={512}
+                          height={512}
+                          unoptimized
+                          className="bowl-card__img"
+                        />
+                      ) : null}
+                    </div>
+                    <strong className="bowl-card__name">{dish.name}</strong>
+                    <span className="bowl-card__price">{formatPublishedPrices(dish)}</span>
+                  </Link>
+                );
+              })}
             </div>
           </div>
 
-          <div className="mt-14 text-center">
+          <div className="mt-16 text-center">
             <Link href="/menu" className="btn btn-outline-dark">
               Voir tout le menu
             </Link>
@@ -227,7 +265,7 @@ export default async function HomePage() {
         </div>
       </section>
 
-      {/* 5. Pure white centered hospitality & gallery section (authentic facts only, no invented reviews) */}
+      {/* 5. Pure white centered hospitality & gallery section */}
       <section className="border-b border-line bg-white section-pad-lg">
         <div className="container-page">
           <div className="text-center">
@@ -259,7 +297,7 @@ export default async function HomePage() {
               <h3 className="font-serif mt-3 text-3xl text-chocolate">Images de la maison</h3>
               <p className="mt-3 text-sm leading-relaxed text-muted">
                 {gallery.length
-                  ? "Découvrez la photographie culinaire officielle publiée dans notre galerie."
+                  ? "Découvrez les photographies culinaires officielles publiées dans notre galerie."
                   : "Les photographies officielles de la maison seront ajoutées au fil des réceptions."}
               </p>
               <Link href="/galerie" className="mt-4 inline-block text-sm font-medium text-brown underline">

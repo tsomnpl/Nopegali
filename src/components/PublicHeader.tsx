@@ -4,6 +4,7 @@ import Link from "next/link";
 import { Show, UserButton } from "@clerk/nextjs";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
+import { useCart } from "./CartProvider";
 import { Logo } from "./Logo";
 
 const links = [
@@ -16,6 +17,7 @@ const links = [
 
 export function PublicHeader({ clerkEnabled = false }: { clerkEnabled?: boolean }) {
   const pathname = usePathname();
+  const cart = useCart();
   const onHero = pathname === "/";
   const [scrolled, setScrolled] = useState(false);
   const [open, setOpen] = useState(false);
@@ -34,7 +36,7 @@ export function PublicHeader({ clerkEnabled = false }: { clerkEnabled?: boolean 
       className={`site-header ${onHero ? "site-header--hero" : ""} ${scrolled ? "is-scrolled" : ""}`}
     >
       <div className="brand-trim" aria-hidden="true" />
-      <div className="container-wide flex items-center justify-between gap-4 py-3">
+      <div className="container-wide flex items-center justify-between gap-3 py-3">
         <Logo variant={logoVariant} size="header" />
         <nav className="hidden items-center gap-7 lg:flex" aria-label="Navigation principale">
           {links.map((link) => (
@@ -47,10 +49,40 @@ export function PublicHeader({ clerkEnabled = false }: { clerkEnabled?: boolean 
             </Link>
           ))}
         </nav>
-        <div className="flex items-center gap-3">
-          <Link href="/panier" className="nav-link hidden sm:inline">
-            Panier
+        <div className="flex items-center gap-2.5 sm:gap-3">
+          <Link
+            href="/panier"
+            className={`cart-trigger ${pathname === "/panier" ? "is-active" : ""}`}
+            aria-label={cart.badgeCount > 0 ? `Panier (${cart.badgeCount})` : "Panier"}
+          >
+            <span className="cart-trigger__icon-wrap">
+              <svg
+                width="20"
+                height="20"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.8"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+              >
+                <path d="M6 7h12l1.2 12.2A2 2 0 0 1 17.2 21H6.8a2 2 0 0 1-2-1.8L6 7Z" />
+                <path d="M9 7V6a3 3 0 0 1 6 0v1" />
+              </svg>
+              {cart.ready && cart.badgeCount > 0 ? (
+                <span
+                  key={cart.lastAddedAt}
+                  className="cart-trigger__badge"
+                  data-testid="cart-badge"
+                >
+                  {cart.badgeCount}
+                </span>
+              ) : null}
+            </span>
+            <span className="hidden text-sm font-medium sm:inline">Panier</span>
           </Link>
+
           {clerkEnabled ? (
             <div className="hidden items-center gap-3 sm:flex">
               <Show when="signed-out">
@@ -93,7 +125,7 @@ export function PublicHeader({ clerkEnabled = false }: { clerkEnabled?: boolean 
             </Link>
           ))}
           <Link href="/panier" className="nav-link" onClick={() => setOpen(false)}>
-            Panier
+            Panier {cart.ready && cart.badgeCount > 0 ? `(${cart.badgeCount})` : ""}
           </Link>
           {clerkEnabled ? (
             <>
