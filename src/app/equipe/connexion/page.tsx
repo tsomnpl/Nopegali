@@ -9,17 +9,20 @@ export default function StaffLoginPage() {
       <Logo />
       <h1 className="font-serif mt-8 text-5xl">Espace équipe</h1>
       {isClerkConfigured() ? (
-        <p className="mt-4 max-w-xl text-muted">
-          Les administrateurs se connectent avec Clerk via la{" "}
-          <Link href="/connexion" className="underline">
-            connexion client
+        <>
+          <p className="mt-4 max-w-xl text-muted">
+            Connectez-vous avec l&apos;adresse e-mail donnée à l&apos;administrateur du restaurant. Votre espace s&apos;ouvre
+            automatiquement.
+          </p>
+          <Link href="/connexion" className="btn btn-gold mt-8">
+            Se connecter
           </Link>
-          . Les e-mails listés dans <code>ADMIN_EMAILS</code> reçoivent le rôle administrateur.
-        </p>
-      ) : null}
-      <div className="mt-8">
-        <LoginForm staff />
-      </div>
+        </>
+      ) : (
+        <div className="mt-8">
+          <LoginForm />
+        </div>
+      )}
     </div>
   );
 }

@@ -18,7 +18,7 @@ export default function RegisterPage() {
       <div className="container-page pb-16">
         {clerkEnabled ? (
           <div className="flex justify-center">
-            <SignUp routing="hash" signInUrl="/connexion" fallbackRedirectUrl="/compte" />
+            <SignUp routing="hash" signInUrl="/connexion" fallbackRedirectUrl="/espace" />
           </div>
         ) : (
           <RegisterForm />

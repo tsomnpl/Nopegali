@@ -3,7 +3,7 @@ import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 import { isClerkConfigured } from "@/lib/clerk";
 
-const protectedPrefixes = ["/admin", "/cuisine", "/salle", "/compte"];
+const protectedPrefixes = ["/admin", "/cuisine", "/boissons", "/salle", "/compte"];
 
 function needsAuth(pathname: string) {
   return protectedPrefixes.some((prefix) => pathname.startsWith(prefix));
@@ -14,11 +14,10 @@ function loginUrl(request: NextRequest) {
   return NextResponse.redirect(new URL(login, request.url));
 }
 
-function guardRequest(request: NextRequest, clerkSignedIn: boolean) {
+function guardRequest(request: NextRequest, signedIn: boolean) {
   const { pathname } = request.nextUrl;
   if (!needsAuth(pathname)) return NextResponse.next();
-  const cookieSession = request.cookies.get("nopegali_session")?.value;
-  if (!clerkSignedIn && !cookieSession) {
+  if (!signedIn) {
     return loginUrl(request);
   }
   return NextResponse.next();
@@ -31,7 +30,7 @@ const clerkHandler = clerkMiddleware(async (auth, request) => {
 
 export default function proxy(request: NextRequest, event: unknown) {
   if (!isClerkConfigured()) {
-    return guardRequest(request, false);
+    return guardRequest(request, request.cookies.has("nopegali_session"));
   }
   return clerkHandler(request, event as never);
 }

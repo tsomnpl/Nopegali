@@ -5,6 +5,7 @@ import { prisma } from "@/lib/db";
 import { parsePriceList } from "@/lib/menu";
 import { getSession } from "@/lib/session";
 import {
+  canAccessFloor,
   canManageContent,
   canManageMenu,
   canManageStock,
@@ -237,7 +238,7 @@ export async function createTableRequestAction(token: string, type: string) {
 
 export async function closeTableRequestAction(id: string) {
   const session = await getSession();
-  if (!session) return { error: "Permission refusée." };
+  if (!session || !canAccessFloor(session.role)) return { error: "Permission refusée." };
   await prisma.tableRequest.update({ where: { id }, data: { status: "DONE" } });
   revalidatePath("/salle");
   return { ok: true };

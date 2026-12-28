@@ -4,7 +4,7 @@ import { CancelOrderButton } from "@/components/CancelOrderButton";
 import { PageHero } from "@/components/PageHero";
 import { PublicShell } from "@/components/PublicShell";
 import { prisma } from "@/lib/db";
-import { formatFcfa, statusLabel } from "@/lib/format";
+import { formatFcfa, fulfillmentLabel, statusLabel } from "@/lib/format";
 
 export default async function OrderTrackPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -13,6 +13,7 @@ export default async function OrderTrackPage({ params }: { params: Promise<{ id:
     include: { items: true, table: true },
   });
   if (!order) notFound();
+  const drinksReady = order.status === "PENDING" && order.items.some((item) => item.readyAt);
 
   return (
     <PublicShell>
@@ -20,7 +21,10 @@ export default async function OrderTrackPage({ params }: { params: Promise<{ id:
       <div className="container-page pb-16">
         <p>Statut : {statusLabel(order.status)}</p>
         <p>Paiement : {statusLabel(order.paymentStatus)}</p>
-        {order.table ? <p>Table : {order.table.label}</p> : null}
+        <p>
+          Réception : {fulfillmentLabel(order.fulfillment)}
+          {order.table ? ` · ${order.table.label}` : ""}
+        </p>
         <div className="card-brand mt-6 max-w-xl">
           {order.items.map((item) => (
             <p key={item.id}>
@@ -30,13 +34,13 @@ export default async function OrderTrackPage({ params }: { params: Promise<{ id:
           <p className="mt-4">Total : {formatFcfa(order.totalCents)}</p>
         </div>
         <div className="mt-6">
-          {order.status === "PENDING" && order.paymentStatus === "UNPAID" ? (
+          {order.status === "PENDING" && order.paymentStatus === "UNPAID" && !drinksReady ? (
             <CancelOrderButton orderId={order.id} />
           ) : order.status === "CANCELLED" ? (
             <Link href="/menu" className="btn btn-outline-dark">
               Retour à la carte
             </Link>
-          ) : ["ACCEPTED", "PREPARING", "READY"].includes(order.status) ? (
+          ) : drinksReady || ["ACCEPTED", "PREPARING", "READY"].includes(order.status) ? (
             <p className="text-sm text-muted">
               Votre commande est déjà prise en charge. Pour l&apos;annuler,{" "}
               <Link href="/contact" className="underline">

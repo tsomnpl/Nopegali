@@ -42,5 +42,8 @@ run("npx", ["prisma", "generate"]);
 // Clerk id warns about duplicates; existing rows stay null, which PostgreSQL allows.
 run("npx", ["prisma", "db", "push", "--accept-data-loss"]);
 run("npx", ["tsx", "prisma/seed.ts"], { SEED_IF_EMPTY: "1" });
-run("npx", ["tsx", "scripts/sync-published-menu.ts"]);
+// Preview builds may share the live database: only production updates its content.
+if (!process.env.VERCEL_ENV || process.env.VERCEL_ENV === "production") {
+  run("npx", ["tsx", "scripts/sync-published-menu.ts"]);
+}
 run("npx", ["next", "build"]);

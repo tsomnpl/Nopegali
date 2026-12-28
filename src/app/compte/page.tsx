@@ -6,6 +6,7 @@ import { PageHero } from "@/components/PageHero";
 import { prisma } from "@/lib/db";
 import { formatFcfa, statusLabel } from "@/lib/format";
 import { isClerkConfigured } from "@/lib/clerk";
+import { isStaff, staffHome } from "@/lib/roles";
 import { getSession } from "@/lib/session";
 
 export default async function AccountPage() {
@@ -25,9 +26,11 @@ export default async function AccountPage() {
         <div className="mt-4">
           <LogoutButton clerkEnabled={isClerkConfigured()} />
         </div>
-        {session.role === "ADMIN" || session.role === "MANAGER" ? (
-          <p className="mt-3">
-            <Link href="/admin">Ouvrir l&apos;administration</Link>
+        {isStaff(session.role) ? (
+          <p className="mt-5">
+            <Link href={staffHome(session.role)} className="btn btn-gold">
+              Ouvrir mon espace de travail
+            </Link>
           </p>
         ) : null}
         <section className="mt-10">

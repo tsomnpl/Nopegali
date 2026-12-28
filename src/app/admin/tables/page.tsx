@@ -1,8 +1,10 @@
 import { StaffShell } from "@/components/StaffShell";
 import { prisma } from "@/lib/db";
 import { tableQrDataUrl } from "@/lib/qr";
+import { requireStaffPage } from "@/lib/session";
 
 export default async function AdminTablesPage() {
+  await requireStaffPage("/admin/tables");
   const tables = await prisma.diningTable.findMany({ orderBy: { number: "asc" } });
   const withQr = await Promise.all(
     tables.map(async (table) => ({ ...table, qr: await tableQrDataUrl(table.qrToken) })),

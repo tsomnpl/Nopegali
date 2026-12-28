@@ -1,8 +1,10 @@
 import { StaffShell } from "@/components/StaffShell";
 import { saveSettingsAction } from "@/actions/admin";
 import { getSettings } from "@/lib/settings";
+import { requireStaffPage } from "@/lib/session";
 
 export default async function AdminSettingsPage() {
+  await requireStaffPage("/admin/parametres");
   const settings = await getSettings();
   const hours = settings.hours.days.map((d) => `${d.day}|${d.open ?? ""}|${d.close ?? ""}`).join("\n");
   return (

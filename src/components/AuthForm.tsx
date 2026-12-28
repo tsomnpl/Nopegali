@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { loginAction, registerAction } from "@/actions/auth";
 
-export function LoginForm({ next, staff = false }: { next?: string; staff?: boolean }) {
+export function LoginForm({ next }: { next?: string }) {
   const [error, setError] = useState<string | null>(null);
   async function onSubmit(formData: FormData) {
     const result = await loginAction(formData);
@@ -20,11 +20,6 @@ export function LoginForm({ next, staff = false }: { next?: string; staff?: bool
         <span className="label">Mot de passe</span>
         <input className="input" name="password" type="password" required />
       </label>
-      {staff ? (
-        <p className="text-sm text-muted">
-          Démo : admin@nopegali.demo · cuisine@nopegali.demo · salle@nopegali.demo — mot de passe Demo-Nopegali-2026!
-        </p>
-      ) : null}
       {error ? <p>{error}</p> : null}
       <button className="btn" type="submit">
         Connexion

@@ -2,9 +2,10 @@
 
 import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/db";
-import { makeCode } from "@/lib/format";
+import { fulfillmentLabel, makeCode } from "@/lib/format";
 import { getSession } from "@/lib/session";
-import { canManageOrders } from "@/lib/roles";
+import { isDrinkItem } from "@/lib/menu";
+import { canCollectPayment, canServeDrinks, orderStatusesFor } from "@/lib/roles";
 import { getSettings } from "@/lib/settings";
 
 const CUSTOMER_CANCEL_ACTION = "ORDER_CANCELLED_BY_CUSTOMER";
@@ -24,6 +25,7 @@ export async function placeOrderAction(input: {
   fulfillment: string;
   paymentMethod: string;
   notes?: string;
+  tableNumber?: number;
   tableToken?: string;
   promoCode?: string;
 }) {
@@ -85,12 +87,14 @@ export async function placeOrderAction(input: {
   }
 
   let tableId: string | undefined;
-  if (input.tableToken) {
-    const table = await prisma.diningTable.findUnique({
-      where: { qrToken: input.tableToken },
-    });
+  if (input.fulfillment === "DINE_IN") {
+    const table = input.tableToken
+      ? await prisma.diningTable.findUnique({ where: { qrToken: input.tableToken } })
+      : Number.isInteger(input.tableNumber)
+        ? await prisma.diningTable.findUnique({ where: { number: input.tableNumber } })
+        : null;
     if (!table || !table.isActive) {
-      return { error: "QR Code de table invalide." };
+      return { error: "Choisissez votre table pour manger sur place." };
     }
     tableId = table.id;
   }
@@ -116,14 +120,15 @@ export async function placeOrderAction(input: {
   }
 
   const order = await prisma.order.create({
+    include: { table: true },
     data: {
       number: makeCode("CMD"),
       userId: session?.role === "CUSTOMER" ? session.id : null,
       guestName: input.guestName.trim(),
       guestPhone: input.guestPhone.trim(),
       guestEmail: input.guestEmail?.trim() || null,
-      channel: tableId ? "QR" : "ONLINE",
-      fulfillment: tableId ? "DINE_IN" : input.fulfillment,
+      channel: tableId && input.tableToken ? "QR" : "ONLINE",
+      fulfillment: input.fulfillment,
       tableId,
       paymentMethod,
       paymentStatus: "UNPAID",
@@ -155,15 +160,66 @@ export async function placeOrderAction(input: {
     data: {
       audience: "STAFF",
       title: `Nouvelle commande ${order.number}`,
-      body: `${order.guestName} · ${order.totalCents / 100} FCFA`,
+      body: `${order.guestName} · ${order.table?.label ?? fulfillmentLabel(order.fulfillment)} · ${order.totalCents / 100} FCFA`,
       href: "/admin/commandes",
     },
   });
 
   revalidatePath("/admin");
   revalidatePath("/cuisine");
+  revalidatePath("/boissons");
   revalidatePath("/salle");
   return { ok: true, orderId: order.id, number: order.number };
+}
+
+async function releaseTable(tableId: string | null) {
+  if (!tableId) return;
+  const active = await prisma.order.count({
+    where: { tableId, status: { notIn: ["COMPLETED", "CANCELLED"] } },
+  });
+  if (!active) await prisma.diningTable.update({ where: { id: tableId }, data: { status: "FREE" } });
+}
+
+export async function markDrinksReadyAction(orderId: string) {
+  const session = await getSession();
+  if (!session || !canServeDrinks(session.role)) return { error: "Permission refusée." };
+
+  const order = await prisma.order.findUnique({
+    where: { id: orderId },
+    include: { items: { include: { dish: { include: { category: true } } } } },
+  });
+  if (!order) return { error: "Commande introuvable." };
+  const drinks = order.items.filter(isDrinkItem);
+  const drinksOnly = drinks.length === order.items.length;
+
+  const done = await prisma.$transaction(async (tx) => {
+    // Verrouille la commande : le client peut l'annuler au même moment.
+    const { count } = await tx.order.updateMany({
+      where: { id: orderId, status: { notIn: ["CANCELLED", "COMPLETED"] } },
+      data: { updatedAt: new Date() },
+    });
+    if (!count) return false;
+    await tx.orderItem.updateMany({
+      where: { id: { in: drinks.map((item) => item.id) }, readyAt: null },
+      data: { readyAt: new Date() },
+    });
+    if (drinksOnly) {
+      await tx.order.updateMany({
+        where: { id: orderId, status: { in: ["PENDING", "ACCEPTED", "PREPARING"] } },
+        data: { status: "READY" },
+      });
+    }
+    await tx.auditLog.create({
+      data: { userId: session.id, action: "DRINKS_READY", entity: "Order", entityId: orderId },
+    });
+    return true;
+  });
+
+  revalidatePath("/boissons");
+  revalidatePath("/admin");
+  revalidatePath("/admin/commandes");
+  if (!done) return { error: "Cette commande est annulée ou terminée." };
+  return { ok: true };
 }
 
 export async function cancelOrderAction(orderId: string) {
@@ -179,7 +235,12 @@ export async function cancelOrderAction(orderId: string) {
   const cancelled = await prisma.$transaction(async (tx) => {
     // La condition sur le statut évite d'annuler une commande que la cuisine vient d'accepter.
     const { count } = await tx.order.updateMany({
-      where: { id: order.id, status: "PENDING", paymentStatus: "UNPAID" },
+      where: {
+        id: order.id,
+        status: "PENDING",
+        paymentStatus: "UNPAID",
+        items: { none: { readyAt: { not: null } } },
+      },
       data: { status: "CANCELLED" },
     });
     if (!count) return false;
@@ -210,29 +271,21 @@ export async function cancelOrderAction(orderId: string) {
   if (!cancelled) {
     return { error: "Cette commande est déjà prise en charge. Contactez le restaurant pour l'annuler." };
   }
+  await releaseTable(order.tableId);
   revalidatePath("/admin");
   revalidatePath("/admin/commandes");
   revalidatePath("/cuisine");
+  revalidatePath("/boissons");
+  revalidatePath("/salle");
   revalidatePath("/compte");
   return { ok: true };
 }
 
 export async function updateOrderStatusAction(orderId: string, status: string) {
   const session = await getSession();
-  if (!session || !canManageOrders(session.role)) {
+  if (!session || !orderStatusesFor(session.role).includes(status)) {
     return { error: "Permission refusée." };
   }
-  const allowed = [
-    "PENDING",
-    "ACCEPTED",
-    "PREPARING",
-    "READY",
-    "SERVED",
-    "COMPLETED",
-    "CANCELLED",
-  ];
-  if (!allowed.includes(status)) return { error: "Statut invalide." };
-
   // Un écran cuisine resté ouvert ne doit pas relancer une commande que le client a annulée.
   const cancelledByCustomer = await prisma.auditLog.findFirst({
     where: { entity: "Order", entityId: orderId, action: CUSTOMER_CANCEL_ACTION },
@@ -247,6 +300,7 @@ export async function updateOrderStatusAction(orderId: string, status: string) {
     where: { id: orderId },
     data: { status },
   });
+  if (["COMPLETED", "CANCELLED"].includes(status)) await releaseTable(order.tableId);
 
   if (status === "COMPLETED" && order.userId && order.paymentStatus === "PAID") {
     const settings = await getSettings();
@@ -283,7 +337,7 @@ export async function updateOrderStatusAction(orderId: string, status: string) {
 
 export async function markOrderPaidAction(orderId: string) {
   const session = await getSession();
-  if (!session || !["ADMIN", "MANAGER", "CASHIER"].includes(session.role)) {
+  if (!session || !canCollectPayment(session.role)) {
     return { error: "Seul un caissier ou un responsable peut confirmer un encaissement." };
   }
   const order = await prisma.order.update({

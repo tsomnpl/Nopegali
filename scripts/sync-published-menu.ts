@@ -1,9 +1,11 @@
+import { randomBytes } from "node:crypto";
 import { PrismaClient } from "@prisma/client";
 import {
   HERO_IMAGE_PATH,
   PUBLISHED_CATEGORIES,
   PUBLISHED_DISHES,
   SHARING_IMAGE_PATH,
+  TABLE_COUNT,
   fcfaToCents,
   tariffName,
 } from "../prisma/published-menu";
@@ -142,6 +144,17 @@ async function main() {
         sortOrder: 1,
       },
     });
+  }
+
+  for (let number = 1; number <= TABLE_COUNT; number += 1) {
+    const table = await prisma.diningTable.findUnique({ where: { number } });
+    if (!table) {
+      await prisma.diningTable.create({
+        data: { number, label: `Table ${number}`, capacity: 4, zone: "CLASSIC", qrToken: randomBytes(16).toString("hex") },
+      });
+    } else if (/^VIP \d+$/.test(table.label)) {
+      await prisma.diningTable.update({ where: { number }, data: { label: `Table ${number}` } });
+    }
   }
 
   console.log("Menu publié synchronisé.");

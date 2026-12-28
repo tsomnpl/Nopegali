@@ -2,6 +2,7 @@ import { StaffShell } from "@/components/StaffShell";
 import { saveCategoryAction, saveDishAction } from "@/actions/admin";
 import { prisma } from "@/lib/db";
 import { formatPublishedPrices } from "@/lib/menu";
+import { requireStaffPage } from "@/lib/session";
 
 function priceField(dish: { priceCents: number | null; variants: { priceCents: number | null }[] }) {
   const prices = dish.variants
@@ -13,6 +14,7 @@ function priceField(dish: { priceCents: number | null; variants: { priceCents: n
 }
 
 export default async function AdminMenuPage() {
+  await requireStaffPage("/admin/menu");
   const [dishes, categories] = await Promise.all([
     prisma.dish.findMany({
       include: { category: true, variants: { orderBy: { priceCents: "asc" } } },

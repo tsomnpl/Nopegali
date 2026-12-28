@@ -17,6 +17,16 @@ export function makeCode(prefix: string) {
   return `${prefix}-${stamp}${rand}`;
 }
 
+export function fulfillmentLabel(fulfillment: string) {
+  const labels: Record<string, string> = {
+    DINE_IN: "Sur place",
+    PICKUP: "Retrait",
+    DELIVERY: "Livraison",
+    PREORDER: "Précommande",
+  };
+  return labels[fulfillment] ?? fulfillment;
+}
+
 export function statusLabel(status: string) {
   const labels: Record<string, string> = {
     PENDING: "En attente",

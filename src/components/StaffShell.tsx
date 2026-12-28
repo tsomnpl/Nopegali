@@ -3,27 +3,13 @@ import { redirect } from "next/navigation";
 import { LogoutButton } from "@/components/LogoutButton";
 import { isClerkConfigured } from "@/lib/clerk";
 import { getSession } from "@/lib/session";
-import { isStaff, ROLE_LABELS } from "@/lib/roles";
+import { isStaff, ROLE_LABELS, STAFF_PAGES } from "@/lib/roles";
 import { Logo } from "./Logo";
-
-const links = [
-  { href: "/admin", label: "Tableau de bord" },
-  { href: "/admin/commandes", label: "Commandes" },
-  { href: "/admin/reservations", label: "Réservations" },
-  { href: "/admin/menu", label: "Menu" },
-  { href: "/admin/tables", label: "Tables / QR" },
-  { href: "/admin/stocks", label: "Stocks" },
-  { href: "/admin/clients", label: "Clients" },
-  { href: "/admin/contenus", label: "Contenus" },
-  { href: "/admin/parametres", label: "Paramètres" },
-  { href: "/admin/analyses", label: "Analyses" },
-  { href: "/cuisine", label: "Cuisine" },
-  { href: "/salle", label: "Salle" },
-];
 
 export async function StaffShell({ children }: { children: React.ReactNode }) {
   const session = await getSession();
   if (!session || !isStaff(session.role)) redirect("/equipe/connexion");
+  const role = session.role;
 
   return (
     <div className="min-h-screen bg-cream">
@@ -31,12 +17,12 @@ export async function StaffShell({ children }: { children: React.ReactNode }) {
         <div className="container-page flex items-center justify-between py-3">
           <Logo compact />
           <p className="text-sm text-muted">
-            {session.name} · {ROLE_LABELS[session.role]}
+            {session.name} · {ROLE_LABELS[role]}
           </p>
           <LogoutButton label="Sortir" clerkEnabled={isClerkConfigured()} />
         </div>
         <nav className="container-page flex gap-4 overflow-x-auto pb-3 text-sm">
-          {links.map((link) => (
+          {STAFF_PAGES.filter((page) => page.roles.includes(role)).map((link) => (
             <Link key={link.href} href={link.href} className="whitespace-nowrap text-muted">
               {link.label}
             </Link>

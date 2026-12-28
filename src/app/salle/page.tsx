@@ -1,9 +1,12 @@
+import { AutoRefresh } from "@/components/AutoRefresh";
 import { StaffShell } from "@/components/StaffShell";
 import { CloseRequestButton } from "@/components/StatusButtons";
 import { prisma } from "@/lib/db";
 import { statusLabel } from "@/lib/format";
+import { requireStaffPage } from "@/lib/session";
 
 export default async function FloorPage() {
+  await requireStaffPage("/salle");
   const [tables, requests, reservations] = await Promise.all([
     prisma.diningTable.findMany({ orderBy: { number: "asc" } }),
     prisma.tableRequest.findMany({
@@ -19,6 +22,7 @@ export default async function FloorPage() {
 
   return (
     <StaffShell>
+      <AutoRefresh />
       <h1 className="font-serif text-4xl">Salle</h1>
       <div className="mt-6 grid gap-3 md:grid-cols-4">
         {tables.map((table) => (

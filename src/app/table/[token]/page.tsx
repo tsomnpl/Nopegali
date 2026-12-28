@@ -19,7 +19,7 @@ export default async function TablePage({ params }: { params: Promise<{ token: s
       />
       <div className="container-page pb-16">
         <div className="mt-8 grid gap-4">
-          <TableActions token={token} tableLabel={table.label} />
+          <TableActions token={token} tableLabel={table.label} tableNumber={table.number} />
           <Link href="/menu" className="btn">
             Ouvrir le menu
           </Link>

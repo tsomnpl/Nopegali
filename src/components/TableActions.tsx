@@ -4,13 +4,21 @@ import { useEffect, useState } from "react";
 import { createTableRequestAction } from "@/actions/admin";
 import { useCart } from "./CartProvider";
 
-export function TableActions({ token, tableLabel }: { token: string; tableLabel: string }) {
+export function TableActions({
+  token,
+  tableLabel,
+  tableNumber,
+}: {
+  token: string;
+  tableLabel: string;
+  tableNumber: number;
+}) {
   const cart = useCart();
   const [message, setMessage] = useState<string | null>(null);
 
   useEffect(() => {
-    cart.setTableToken(token);
-  }, [cart, token]);
+    cart.setTable(token, tableNumber);
+  }, [cart, token, tableNumber]);
 
   async function request(type: string) {
     const result = await createTableRequestAction(token, type);

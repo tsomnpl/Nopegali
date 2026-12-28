@@ -2,8 +2,10 @@ import { StaffShell } from "@/components/StaffShell";
 import { ReservationStatusButtons } from "@/components/StatusButtons";
 import { prisma } from "@/lib/db";
 import { statusLabel } from "@/lib/format";
+import { requireStaffPage } from "@/lib/session";
 
 export default async function AdminReservationsPage() {
+  await requireStaffPage("/admin/reservations");
   const reservations = await prisma.reservation.findMany({ orderBy: [{ date: "asc" }, { time: "asc" }] });
   return (
     <StaffShell>
