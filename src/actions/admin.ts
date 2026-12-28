@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/db";
+import { tableRequestLabel } from "@/lib/format";
 import { parsePriceList } from "@/lib/menu";
 import { getSession } from "@/lib/session";
 import {
@@ -81,7 +82,8 @@ export async function saveDishAction(formData: FormData) {
       userId: session.id,
       action: id ? "DISH_UPDATE" : "DISH_CREATE",
       entity: "Dish",
-      entityId: id || slug,
+      entityId: saved.id,
+      details: saved.name,
     },
   });
   revalidatePath("/menu");
@@ -90,14 +92,14 @@ export async function saveDishAction(formData: FormData) {
 }
 
 export async function saveCategoryAction(formData: FormData) {
-  await requireRole(canManageMenu);
+  const session = await requireRole(canManageMenu);
   const name = String(formData.get("name") ?? "").trim();
   const slug = String(formData.get("slug") ?? "")
     .trim()
     .toLowerCase()
     .replace(/[^a-z0-9-]+/g, "-");
   if (!name || !slug) return;
-  await prisma.category.upsert({
+  const category = await prisma.category.upsert({
     where: { slug },
     update: {
       name,
@@ -111,12 +113,15 @@ export async function saveCategoryAction(formData: FormData) {
       sortOrder: Number(formData.get("sortOrder") ?? 0) || 0,
     },
   });
+  await prisma.auditLog.create({
+    data: { userId: session.id, action: "CATEGORY_SAVE", entity: "Category", entityId: category.id, details: name },
+  });
   revalidatePath("/menu");
   revalidatePath("/admin/menu");
 }
 
 export async function saveGalleryItemAction(formData: FormData) {
-  await requireRole(canManageContent);
+  const session = await requireRole(canManageContent);
   const id = String(formData.get("id") ?? "");
   const data = {
     title: String(formData.get("title") ?? "").trim(),
@@ -127,11 +132,12 @@ export async function saveGalleryItemAction(formData: FormData) {
     sortOrder: Number(formData.get("sortOrder") ?? 0) || 0,
   };
   if (!data.title) return;
-  if (id) {
-    await prisma.galleryItem.update({ where: { id }, data });
-  } else {
-    await prisma.galleryItem.create({ data });
-  }
+  const item = id
+    ? await prisma.galleryItem.update({ where: { id }, data })
+    : await prisma.galleryItem.create({ data });
+  await prisma.auditLog.create({
+    data: { userId: session.id, action: "GALLERY_SAVE", entity: "GalleryItem", entityId: item.id, details: item.title },
+  });
   revalidatePath("/galerie");
   revalidatePath("/");
   revalidatePath("/admin/contenus");
@@ -188,15 +194,18 @@ export async function saveSettingsAction(formData: FormData) {
 }
 
 export async function savePageAction(formData: FormData) {
-  await requireRole(canManageContent);
+  const session = await requireRole(canManageContent);
   const slug = String(formData.get("slug") ?? "");
-  await prisma.pageContent.update({
+  const page = await prisma.pageContent.update({
     where: { slug },
     data: {
       title: String(formData.get("title") ?? ""),
       body: String(formData.get("body") ?? ""),
       published: formData.get("published") === "on",
     },
+  });
+  await prisma.auditLog.create({
+    data: { userId: session.id, action: "PAGE_SAVE", entity: "PageContent", entityId: page.id, details: page.title },
   });
   revalidatePath(`/${slug}`);
   revalidatePath("/admin/contenus");
@@ -207,13 +216,19 @@ export async function adjustStockAction(formData: FormData) {
   const id = String(formData.get("id") ?? "");
   const delta = Number(formData.get("delta") ?? 0);
   const reason = String(formData.get("reason") ?? "Ajustement manuel");
-  await prisma.inventoryItem.update({
+  const item = await prisma.inventoryItem.update({
     where: { id },
     data: { quantity: { increment: delta } },
   });
   await prisma.stockMovement.create({ data: { itemId: id, delta, reason } });
   await prisma.auditLog.create({
-    data: { userId: session.id, action: "STOCK_ADJUST", entity: "InventoryItem", entityId: id },
+    data: {
+      userId: session.id,
+      action: "STOCK_ADJUST",
+      entity: "InventoryItem",
+      entityId: id,
+      details: `${item.name} ${delta > 0 ? "+" : ""}${delta} ${item.unit} (${reason})`,
+    },
   });
   revalidatePath("/admin/stocks");
 }
@@ -228,7 +243,7 @@ export async function createTableRequestAction(token: string, type: string) {
     data: {
       audience: "STAFF",
       title: `Table ${table.number}`,
-      body: type,
+      body: tableRequestLabel(type),
       href: "/salle",
     },
   });
@@ -239,7 +254,14 @@ export async function createTableRequestAction(token: string, type: string) {
 export async function closeTableRequestAction(id: string) {
   const session = await getSession();
   if (!session || !canAccessFloor(session.role)) return { error: "Permission refusée." };
-  await prisma.tableRequest.update({ where: { id }, data: { status: "DONE" } });
+  const request = await prisma.tableRequest.update({
+    where: { id },
+    data: { status: "DONE" },
+    include: { table: true },
+  });
+  await prisma.auditLog.create({
+    data: { userId: session.id, action: "TABLE_REQUEST_DONE", entity: "TableRequest", entityId: id, details: request.table.label },
+  });
   revalidatePath("/salle");
   return { ok: true };
 }
@@ -255,6 +277,9 @@ export async function submitContactAction(formData: FormData) {
       email: String(formData.get("email") ?? "") || null,
       message,
     },
+  });
+  await prisma.notification.create({
+    data: { audience: "ADMIN", title: `Message de ${name}`, body: message, href: "/admin/contenus" },
   });
   return { ok: true };
 }
@@ -279,6 +304,14 @@ export async function submitEventQuoteAction(formData: FormData) {
       budgetNote: String(formData.get("budgetNote") ?? "") || null,
       menuWish: String(formData.get("menuWish") ?? "") || null,
       needs: String(formData.get("needs") ?? "") || null,
+    },
+  });
+  await prisma.notification.create({
+    data: {
+      audience: "ADMIN",
+      title: `Demande d'événement de ${name}`,
+      body: `${eventType} · ${date} · ${guests} pers. · ${phone}`,
+      href: "/admin/contenus",
     },
   });
   return { ok: true };

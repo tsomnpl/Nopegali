@@ -2,7 +2,7 @@ import { AutoRefresh } from "@/components/AutoRefresh";
 import { StaffShell } from "@/components/StaffShell";
 import { CloseRequestButton } from "@/components/StatusButtons";
 import { prisma } from "@/lib/db";
-import { statusLabel } from "@/lib/format";
+import { statusLabel, tableRequestLabel } from "@/lib/format";
 import { requireStaffPage } from "@/lib/session";
 
 export default async function FloorPage() {
@@ -37,7 +37,7 @@ export default async function FloorPage() {
         {requests.map((request) => (
           <div key={request.id} className="card flex items-center justify-between gap-3">
             <p>
-              {request.table.label} · {request.type}
+              {request.table.label} · {tableRequestLabel(request.type)}
             </p>
             <CloseRequestButton id={request.id} />
           </div>

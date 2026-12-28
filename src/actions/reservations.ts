@@ -122,6 +122,14 @@ export async function cancelReservationAction(code: string, phone: string) {
     where: { id: reservation.id },
     data: { status: "CANCELLED" },
   });
+  await prisma.notification.create({
+    data: {
+      audience: "STAFF",
+      title: `Réservation annulée ${reservation.code}`,
+      body: `${reservation.name} · ${reservation.date} ${reservation.time}`,
+      href: "/admin/reservations",
+    },
+  });
   revalidatePath("/admin/reservations");
   return { ok: true };
 }

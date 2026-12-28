@@ -5,7 +5,7 @@ import { randomBytes } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { isAllowlistedAdmin } from "@/lib/admin-emails";
 import { prisma } from "@/lib/db";
-import { ASSIGNABLE_ROLES } from "@/lib/roles";
+import { ASSIGNABLE_ROLES, ROLE_LABELS } from "@/lib/roles";
 import { getSession } from "@/lib/session";
 
 export type TeamFormState = { error?: string; message?: string };
@@ -27,7 +27,7 @@ export async function saveTeamMemberAction(_state: TeamFormState, formData: Form
     create: { email, role, name: "", passwordHash: await bcrypt.hash(randomBytes(24).toString("hex"), 12) },
   });
   await prisma.auditLog.create({
-    data: { userId: session.id, action: "TEAM_ROLE", entity: "User", entityId: user.id, details: role },
+    data: { userId: session.id, action: "TEAM_ROLE", entity: "User", entityId: user.id, details: `${email} : ${ROLE_LABELS[role]}` },
   });
   revalidatePath("/admin/equipe");
   return { message: `Accès enregistré pour ${email}.` };
@@ -37,13 +37,11 @@ export async function removeTeamMemberAction(formData: FormData) {
   const session = await getSession();
   if (session?.role !== "ADMIN") throw new Error("Permission refusée.");
   const id = String(formData.get("id") ?? "");
-  const { count } = await prisma.user.updateMany({
-    where: { id, role: { in: [...ASSIGNABLE_ROLES] } },
-    data: { role: "CUSTOMER" },
-  });
-  if (count) {
+  const member = await prisma.user.findFirst({ where: { id, role: { in: [...ASSIGNABLE_ROLES] } } });
+  if (member) {
+    await prisma.user.update({ where: { id }, data: { role: "CUSTOMER" } });
     await prisma.auditLog.create({
-      data: { userId: session.id, action: "TEAM_REMOVE", entity: "User", entityId: id },
+      data: { userId: session.id, action: "TEAM_REMOVE", entity: "User", entityId: id, details: member.email },
     });
   }
   revalidatePath("/admin/equipe");

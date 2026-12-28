@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { AutoRefresh } from "@/components/AutoRefresh";
 import { StaffShell } from "@/components/StaffShell";
 import { recentActivity } from "@/lib/activity";
@@ -58,8 +59,8 @@ export default async function AdminDashboardPage() {
           {activity.length === 0 ? <li>Aucune activité pour le moment.</li> : null}
           {activity.map((entry) => (
             <li key={entry.id} className="flex flex-wrap justify-between gap-x-4 text-sm">
-              <span>
-                <strong>{entry.title}</strong> · {entry.detail}
+              <span className="min-w-0 break-words">
+                <strong>{entry.href ? <Link href={entry.href}>{entry.title}</Link> : entry.title}</strong> · {entry.detail}
               </span>
               <span className="text-muted">{time.format(entry.at)}</span>
             </li>
