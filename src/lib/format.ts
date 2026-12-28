@@ -53,6 +53,8 @@ export function statusLabel(status: string) {
     UNPAID: "Non payée",
     PAID: "Payée",
     FAILED: "Échouée",
+    NEW: "Nouveau",
+    DONE: "Traité",
     OPEN: "Ouverte",
     FREE: "Libre",
     OCCUPIED: "Occupée",

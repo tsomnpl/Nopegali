@@ -1,3 +1,4 @@
+import { SIGNAL } from "./alerts";
 import { prisma } from "./db";
 import { statusLabel } from "./format";
 
@@ -12,6 +13,8 @@ const ACTION_TITLES: Record<string, string> = {
   SETTINGS_UPDATE: "Paramètres modifiés",
   STOCK_ADJUST: "Stock modifié",
   TABLE_REQUEST_DONE: "Demande de table traitée",
+  SUPPORT_DONE: "Ticket traité",
+  SUPPORT_REOPEN: "Ticket rouvert",
   TEAM_ROLE: "Accès donné",
   TEAM_REMOVE: "Accès retiré",
 };
@@ -19,7 +22,7 @@ const ACTION_TITLES: Record<string, string> = {
 /** Fil unique pour l'administration : demandes des clients et actions de l'équipe. */
 export async function recentActivity() {
   const [notifications, logs] = await Promise.all([
-    prisma.notification.findMany({ orderBy: { createdAt: "desc" }, take: LIMIT }),
+    prisma.notification.findMany({ where: { audience: { not: { startsWith: SIGNAL } } }, orderBy: { createdAt: "desc" }, take: LIMIT }),
     prisma.auditLog.findMany({
       // L'annulation par le client a déjà sa notification.
       where: { action: { not: "ORDER_CANCELLED_BY_CUSTOMER" } },

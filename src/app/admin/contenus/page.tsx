@@ -5,10 +5,8 @@ import { requireStaffPage } from "@/lib/session";
 
 export default async function AdminContentPage() {
   await requireStaffPage("/admin/contenus");
-  const [pages, messages, quotes, gallery] = await Promise.all([
+  const [pages, gallery] = await Promise.all([
     prisma.pageContent.findMany(),
-    prisma.contactMessage.findMany({ orderBy: { createdAt: "desc" }, take: 10 }),
-    prisma.eventQuote.findMany({ orderBy: { createdAt: "desc" }, take: 10 }),
     prisma.galleryItem.findMany({ orderBy: { sortOrder: "asc" } }),
   ]);
   return (
@@ -58,25 +56,6 @@ export default async function AdminContentPage() {
               Enregistrer l&apos;image
             </button>
           </form>
-        ))}
-      </div>
-      <h2 className="font-serif mt-10 text-3xl">Messages</h2>
-      <div className="mt-4 grid gap-3">
-        {messages.map((message) => (
-          <article key={message.id} className="card">
-            <p>
-              {message.name} · {message.phone}
-            </p>
-            <p className="text-muted">{message.message}</p>
-          </article>
-        ))}
-      </div>
-      <h2 className="font-serif mt-10 text-3xl">Devis événements</h2>
-      <div className="mt-4 grid gap-3">
-        {quotes.map((quote) => (
-          <article key={quote.id} className="card">
-            {quote.eventType} · {quote.name} · {quote.guests} pers. · {quote.date}
-          </article>
         ))}
       </div>
     </StaffShell>

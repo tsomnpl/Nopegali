@@ -23,6 +23,7 @@ export default async function DrinksPage() {
     <StaffShell>
       <AutoRefresh />
       <h1 className="font-serif text-4xl">Boissons</h1>
+      <p className="mt-2 text-muted">Les nouvelles boissons arrivent toutes seules, avec un son.</p>
       {drinkCount === 0 ? (
         <p className="mt-6 text-muted">
           Aucune boisson n&apos;est encore publiée à la carte. La gestion peut en ajouter depuis la page Menu.
@@ -32,8 +33,8 @@ export default async function DrinksPage() {
       ) : null}
       <div className="mt-6 grid gap-4 md:grid-cols-2">
         {orders.map((order) => (
-          <article key={order.id} className="card">
-            <p className="kicker">{order.number}</p>
+          <article key={order.id} className="board__card is-new">
+            <p className="text-xs text-muted">{order.number}</p>
             <h2 className="font-serif text-3xl">{order.table?.label ?? fulfillmentLabel(order.fulfillment)}</h2>
             <p>
               {order.guestName} · {minutesSince(order.createdAt)} min

@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/db";
-import { tableRequestLabel } from "@/lib/format";
+import { makeCode, tableRequestLabel } from "@/lib/format";
 import { parsePriceList } from "@/lib/menu";
 import { getSession } from "@/lib/session";
 import {
@@ -10,6 +10,7 @@ import {
   canManageContent,
   canManageMenu,
   canManageStock,
+  canOpenStaffPage,
 } from "@/lib/roles";
 
 async function requireRole(check: (role: string) => boolean) {
@@ -160,7 +161,7 @@ export async function saveSettingsAction(formData: FormData) {
           .filter(Boolean),
       ),
       phonesVerified: formData.get("phonesVerified") === "on",
-      whatsapp: String(formData.get("whatsapp") ?? "") || null,
+      whatsapp: String(formData.get("whatsapp") ?? "").trim(),
       instagram: String(formData.get("instagram") ?? "") || null,
       facebook: String(formData.get("facebook") ?? "") || null,
       hoursNote: String(formData.get("hoursNote") ?? ""),
@@ -241,7 +242,7 @@ export async function createTableRequestAction(token: string, type: string) {
   await prisma.tableRequest.create({ data: { tableId: table.id, type } });
   await prisma.notification.create({
     data: {
-      audience: "STAFF",
+      audience: "FLOOR,WAITER,CASHIER",
       title: `Table ${table.number}`,
       body: tableRequestLabel(type),
       href: "/salle",
@@ -266,22 +267,42 @@ export async function closeTableRequestAction(id: string) {
   return { ok: true };
 }
 
-export async function submitContactAction(formData: FormData) {
+export async function submitContactAction(formData: FormData): Promise<{ error?: string; code?: string }> {
   const name = String(formData.get("name") ?? "").trim();
   const message = String(formData.get("message") ?? "").trim();
+  const phone = String(formData.get("phone") ?? "").trim();
+  const email = String(formData.get("email") ?? "").trim();
   if (!name || !message) return { error: "Nom et message requis." };
+  if (!phone && !email) return { error: "Laissez un téléphone ou un e-mail pour recevoir la réponse." };
+  const session = await getSession();
+  const code = makeCode("SUP");
   await prisma.contactMessage.create({
-    data: {
-      name,
-      phone: String(formData.get("phone") ?? "") || null,
-      email: String(formData.get("email") ?? "") || null,
-      message,
-    },
+    data: { code, userId: session?.id ?? null, name, phone: phone || null, email: email || null, message },
   });
   await prisma.notification.create({
-    data: { audience: "ADMIN", title: `Message de ${name}`, body: message, href: "/admin/contenus" },
+    data: { audience: "MANAGER", title: `Ticket ${code} de ${name}`, body: message, href: "/admin/support" },
   });
-  return { ok: true };
+  revalidatePath("/compte");
+  return { code };
+}
+
+export async function setTicketStatusAction(id: string, status: "NEW" | "DONE"): Promise<{ error?: string }> {
+  const session = await getSession();
+  if (!session || !canOpenStaffPage(session.role, "/admin/support")) return { error: "Permission refusée." };
+  if (status !== "NEW" && status !== "DONE") return { error: "Statut invalide." };
+  const ticket = await prisma.contactMessage.update({ where: { id }, data: { status } });
+  await prisma.auditLog.create({
+    data: {
+      userId: session.id,
+      action: status === "DONE" ? "SUPPORT_DONE" : "SUPPORT_REOPEN",
+      entity: "ContactMessage",
+      entityId: id,
+      details: `${ticket.code ?? "Message"} · ${ticket.name}`,
+    },
+  });
+  revalidatePath("/admin/support");
+  revalidatePath("/admin");
+  return {};
 }
 
 export async function submitEventQuoteAction(formData: FormData) {
@@ -308,10 +329,10 @@ export async function submitEventQuoteAction(formData: FormData) {
   });
   await prisma.notification.create({
     data: {
-      audience: "ADMIN",
+      audience: "MANAGER",
       title: `Demande d'événement de ${name}`,
       body: `${eventType} · ${date} · ${guests} pers. · ${phone}`,
-      href: "/admin/contenus",
+      href: "/admin/support",
     },
   });
   return { ok: true };

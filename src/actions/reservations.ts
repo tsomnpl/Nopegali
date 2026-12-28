@@ -79,7 +79,7 @@ export async function createReservationAction(formData: FormData) {
 
   await prisma.notification.create({
     data: {
-      audience: "STAFF",
+      audience: "FLOOR,WAITER",
       title: `Réservation ${reservation.code}`,
       body: `${name} · ${partySize} pers. · ${date} ${time}`,
       href: "/admin/reservations",
@@ -124,7 +124,7 @@ export async function cancelReservationAction(code: string, phone: string) {
   });
   await prisma.notification.create({
     data: {
-      audience: "STAFF",
+      audience: "FLOOR,WAITER",
       title: `Réservation annulée ${reservation.code}`,
       body: `${reservation.name} · ${reservation.date} ${reservation.time}`,
       href: "/admin/reservations",

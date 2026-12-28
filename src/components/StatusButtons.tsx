@@ -3,7 +3,7 @@
 import { useState, useTransition } from "react";
 import { markDrinksReadyAction, markOrderPaidAction, updateOrderStatusAction } from "@/actions/orders";
 import { updateReservationStatusAction } from "@/actions/reservations";
-import { closeTableRequestAction } from "@/actions/admin";
+import { closeTableRequestAction, setTicketStatusAction } from "@/actions/admin";
 import { statusLabel } from "@/lib/format";
 import { canCollectPayment, orderStatusesFor } from "@/lib/roles";
 
@@ -71,6 +71,89 @@ export function OrderStatusButtons({
         </p>
       ) : null}
     </div>
+  );
+}
+
+const NEXT_STEP: Record<string, { status: string; label: string }> = {
+  PENDING: { status: "PREPARING", label: "Commencer" },
+  ACCEPTED: { status: "READY", label: "C'est prêt" },
+  PREPARING: { status: "READY", label: "C'est prêt" },
+  READY: { status: "SERVED", label: "Remise au client" },
+  SERVED: { status: "COMPLETED", label: "Terminer" },
+};
+
+/** Une seule grande action par commande, pour les écrans utilisés en plein service. */
+export function NextStepButtons({
+  id,
+  status,
+  role,
+  unpaid,
+}: {
+  id: string;
+  status: string;
+  role: string;
+  unpaid: boolean;
+}) {
+  const { pending, error, run } = useStaffAction();
+  const next = NEXT_STEP[status];
+  const collect = unpaid && status === "SERVED" && canCollectPayment(role);
+  return (
+    <div className="mt-4">
+      <div className="flex flex-wrap items-center gap-3">
+        {collect ? (
+          <button className="btn btn-gold flex-1" type="button" disabled={pending} onClick={() => run(() => markOrderPaidAction(id))}>
+            Encaisser
+          </button>
+        ) : next && orderStatusesFor(role).includes(next.status) ? (
+          <button
+            className="btn btn-gold flex-1"
+            type="button"
+            disabled={pending}
+            onClick={() => run(() => updateOrderStatusAction(id, next.status))}
+          >
+            {next.label}
+          </button>
+        ) : null}
+        {status === "PENDING" ? (
+          <button
+            className="text-link"
+            type="button"
+            disabled={pending}
+            onClick={() => {
+              if (window.confirm("Annuler cette commande ?")) run(() => updateOrderStatusAction(id, "CANCELLED"));
+            }}
+          >
+            Annuler
+          </button>
+        ) : null}
+      </div>
+      {error ? (
+        <p className="mt-2 text-sm text-brown" role="alert">
+          {error}
+        </p>
+      ) : null}
+    </div>
+  );
+}
+
+export function TicketStatusButton({ id, done }: { id: string; done: boolean }) {
+  const { pending, error, run } = useStaffAction();
+  return (
+    <>
+      <button
+        className={done ? "text-link" : "btn"}
+        type="button"
+        disabled={pending}
+        onClick={() => run(() => setTicketStatusAction(id, done ? "NEW" : "DONE"))}
+      >
+        {done ? "Rouvrir" : "Marquer comme traité"}
+      </button>
+      {error ? (
+        <p className="text-sm text-brown" role="alert">
+          {error}
+        </p>
+      ) : null}
+    </>
   );
 }
 

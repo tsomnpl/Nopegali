@@ -17,6 +17,8 @@ Ouvrir [http://localhost:3000](http://localhost:3000).
 
 L'administrateur (adresses de `ADMIN_EMAILS`) attribue un rôle à chaque adresse e-mail depuis `/admin/equipe`. À la connexion, `/espace` ouvre l'espace correspondant : `/cuisine`, `/boissons`, `/salle` ou `/admin`.
 
+Les écrans de l'équipe interrogent `/api/staff/alerts` toutes les 7 secondes et sonnent à chaque nouveauté. `Notification.audience` liste les rôles à prévenir ; la gestion et l'administrateur reçoivent tout. Le support passe par les tickets de `/admin/support` et par WhatsApp (numéro modifiable dans `/admin/parametres`).
+
 ## Comptes de démonstration (développement local)
 
 Ces comptes ne fonctionnent que lorsque Clerk n'est pas configuré. Ils sont refusés sur le site en ligne.

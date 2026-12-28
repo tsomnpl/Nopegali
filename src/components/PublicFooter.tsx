@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Logo } from "./Logo";
+import { WhatsAppIcon } from "./WhatsAppIcon";
 
 export function PublicFooter({
   address,
@@ -8,6 +9,7 @@ export function PublicFooter({
   phones,
   phonesVerified = false,
   demoMode = false,
+  whatsappHref,
 }: {
   address: string;
   district?: string | null;
@@ -15,6 +17,7 @@ export function PublicFooter({
   phones: string[];
   phonesVerified?: boolean;
   demoMode?: boolean;
+  whatsappHref: string | null;
 }) {
   return (
     <footer className="site-footer">
@@ -38,6 +41,11 @@ export function PublicFooter({
                   {!phonesVerified ? " · à confirmer" : ""}
                 </p>
               ))}
+              {whatsappHref ? (
+                <a href={whatsappHref} target="_blank" rel="noreferrer" className="mt-2 inline-flex items-center gap-2 text-white">
+                  <WhatsAppIcon /> Écrire sur WhatsApp
+                </a>
+              ) : null}
             </div>
           </div>
 
@@ -67,7 +75,7 @@ export function PublicFooter({
               <Link href="/histoire">Notre histoire</Link>
               <Link href="/galerie">Galerie</Link>
               <Link href="/connexion">Connexion</Link>
-              <Link href="/compte">Mon compte</Link>
+              <Link href="/espace">Mon compte</Link>
             </div>
           </div>
 
