@@ -1,7 +1,9 @@
 import { PageHero } from "@/components/PageHero";
 import { PublicShell } from "@/components/PublicShell";
 import { ContactForm } from "@/components/ContactForm";
+import { WhatsAppButton } from "@/components/WhatsAppIcon";
 import { getSettings } from "@/lib/settings";
+import { whatsappLink } from "@/lib/whatsapp";
 
 export default async function ContactPage() {
   const settings = await getSettings();
@@ -30,12 +32,17 @@ export default async function ContactPage() {
             </div>
             {settings.instagram ? <p className="mt-2">Instagram : {settings.instagram}</p> : null}
             <p className="mt-4 text-muted">{settings.hoursNote}</p>
-            <a className="btn mt-6" href={maps} target="_blank" rel="noreferrer">
-              Itinéraire
-            </a>
+            <div className="mt-6 flex flex-wrap gap-3">
+              <a className="btn" href={maps} target="_blank" rel="noreferrer">
+                Itinéraire
+              </a>
+              <WhatsAppButton href={whatsappLink(settings.whatsapp, "Bonjour Nopégali, j'ai une question.")}>
+                Écrire sur WhatsApp
+              </WhatsAppButton>
+            </div>
           </div>
         </div>
-        <ContactForm />
+        <ContactForm whatsapp={settings.whatsapp} />
       </div>
     </PublicShell>
   );

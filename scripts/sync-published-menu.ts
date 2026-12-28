@@ -157,6 +157,12 @@ async function main() {
     }
   }
 
+  // null = jamais renseigné. Un numéro retiré dans Paramètres vaut "" et n'est pas rétabli.
+  await prisma.restaurantSettings.updateMany({
+    where: { id: "default", whatsapp: null },
+    data: { whatsapp: "+228 98 67 75 42" },
+  });
+
   console.log("Menu publié synchronisé.");
 }
 

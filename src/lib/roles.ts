@@ -42,6 +42,7 @@ export const STAFF_PAGES: { href: string; label: string; roles: StaffRole[] }[] 
   { href: "/boissons", label: "Boissons", roles: [...MANAGEMENT, "BAR"] },
   { href: "/salle", label: "Salle", roles: [...MANAGEMENT, "FLOOR", "WAITER", "CASHIER"] },
   { href: "/admin/reservations", label: "Réservations", roles: [...MANAGEMENT, "FLOOR", "WAITER"] },
+  { href: "/admin/support", label: "Support", roles: MANAGEMENT },
   { href: "/admin/menu", label: "Menu", roles: MANAGEMENT },
   { href: "/admin/tables", label: "Tables / QR", roles: MANAGEMENT },
   { href: "/admin/stocks", label: "Stocks", roles: [...MANAGEMENT, "STOCK"] },
@@ -64,7 +65,7 @@ export function staffHome(role: string) {
 const ALL_ORDER_STATUSES = ["ACCEPTED", "PREPARING", "READY", "SERVED", "COMPLETED", "CANCELLED"];
 
 export function orderStatusesFor(role: string) {
-  if (role === "COOK") return ["ACCEPTED", "PREPARING", "READY", "CANCELLED"];
+  if (role === "COOK") return ["ACCEPTED", "PREPARING", "READY", "SERVED", "CANCELLED"];
   return canManageOrders(role) ? ALL_ORDER_STATUSES : [];
 }
 

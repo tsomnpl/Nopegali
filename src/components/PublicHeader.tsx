@@ -91,7 +91,7 @@ export function PublicHeader({ clerkEnabled = false }: { clerkEnabled?: boolean 
                 </Link>
               </Show>
               <Show when="signed-in">
-                <Link href="/compte" className="nav-link">
+                <Link href="/espace" className="nav-link">
                   Mon compte
                 </Link>
                 <UserButton />
@@ -135,7 +135,7 @@ export function PublicHeader({ clerkEnabled = false }: { clerkEnabled?: boolean 
                 </Link>
               </Show>
               <Show when="signed-in">
-                <Link href="/compte" className="nav-link" onClick={() => setOpen(false)}>
+                <Link href="/espace" className="nav-link" onClick={() => setOpen(false)}>
                   Mon compte
                 </Link>
               </Show>

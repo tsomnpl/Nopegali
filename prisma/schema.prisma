@@ -353,6 +353,9 @@ model ContactMessage {
   phone     String?
   email     String?
   message   String
+  /// Numéro de ticket communiqué au client. Absent des messages antérieurs.
+  code      String?  @unique
+  userId    String?
   status    String   @default("NEW")
   createdAt DateTime @default(now())
 }

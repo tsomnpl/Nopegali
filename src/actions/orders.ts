@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/db";
 import { fulfillmentLabel, makeCode } from "@/lib/format";
 import { getSession } from "@/lib/session";
+import { orderAudience, serviceSignal } from "@/lib/alerts";
 import { isDrinkItem } from "@/lib/menu";
 import { canCollectPayment, canServeDrinks, orderStatusesFor } from "@/lib/roles";
 import { getSettings } from "@/lib/settings";
@@ -120,7 +121,7 @@ export async function placeOrderAction(input: {
   }
 
   const order = await prisma.order.create({
-    include: { table: true },
+    include: { table: true, items: { include: { dish: { include: { category: true } } } } },
     data: {
       number: makeCode("CMD"),
       userId: session?.role === "CUSTOMER" ? session.id : null,
@@ -158,7 +159,7 @@ export async function placeOrderAction(input: {
 
   await prisma.notification.create({
     data: {
-      audience: "STAFF",
+      audience: orderAudience(order.items),
       title: `Nouvelle commande ${order.number}`,
       body: `${order.guestName} · ${order.table?.label ?? fulfillmentLabel(order.fulfillment)} · ${order.totalCents / 100} FCFA`,
       href: "/admin/commandes",
@@ -186,7 +187,7 @@ export async function markDrinksReadyAction(orderId: string) {
 
   const order = await prisma.order.findUnique({
     where: { id: orderId },
-    include: { items: { include: { dish: { include: { category: true } } } } },
+    include: { table: true, items: { include: { dish: { include: { category: true } } } } },
   });
   if (!order) return { error: "Commande introuvable." };
   const drinks = order.items.filter(isDrinkItem);
@@ -212,6 +213,13 @@ export async function markDrinksReadyAction(orderId: string) {
     await tx.auditLog.create({
       data: { userId: session.id, action: "DRINKS_READY", entity: "Order", entityId: orderId },
     });
+    await tx.notification.create({
+      data: {
+        audience: serviceSignal(session.id),
+        title: `Boissons prêtes ${order.number}`,
+        body: `${order.table?.label ?? fulfillmentLabel(order.fulfillment)} · ${order.guestName}`,
+      },
+    });
     return true;
   });
 
@@ -223,7 +231,10 @@ export async function markDrinksReadyAction(orderId: string) {
 }
 
 export async function cancelOrderAction(orderId: string) {
-  const order = await prisma.order.findUnique({ where: { id: orderId } });
+  const order = await prisma.order.findUnique({
+    where: { id: orderId },
+    include: { items: { include: { dish: { include: { category: true } } } } },
+  });
   if (!order) return { error: "Commande introuvable." };
   if (order.userId) {
     const session = await getSession();
@@ -258,7 +269,7 @@ export async function cancelOrderAction(orderId: string) {
     });
     await tx.notification.create({
       data: {
-        audience: "STAFF",
+        audience: orderAudience(order.items),
         title: `Commande annulée ${order.number}`,
         body: `${order.guestName} a annulé sa commande.`,
         href: "/admin/commandes",
@@ -299,7 +310,17 @@ export async function updateOrderStatusAction(orderId: string, status: string) {
   const order = await prisma.order.update({
     where: { id: orderId },
     data: { status },
+    include: { table: true },
   });
+  if (status === "READY") {
+    await prisma.notification.create({
+      data: {
+        audience: serviceSignal(session.id),
+        title: `Commande prête ${order.number}`,
+        body: `${order.table?.label ?? fulfillmentLabel(order.fulfillment)} · ${order.guestName}`,
+      },
+    });
+  }
   if (["COMPLETED", "CANCELLED"].includes(status)) await releaseTable(order.tableId);
 
   if (status === "COMPLETED" && order.userId && order.paymentStatus === "PAID") {
